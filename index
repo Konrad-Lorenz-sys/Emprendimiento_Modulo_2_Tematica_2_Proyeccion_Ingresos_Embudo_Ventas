@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de proyección de ingresos y embudo de ventas · Emprendimiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --morado:#541B6B; --morado-osc:#2D0A44; --morado-cl:#F3ECF7; --lima:#CFD801; --lima-cl:#F6F8CC;
+  --magenta:#ED1164; --magenta-cl:#FDE7F0; --teal:#1A9E8F; --teal-cl:#E3F4F2;
+  --texto:#1E1427; --suave:#5E5468; --borde:#E4DDEA; --fondo:#F7F5F9; --blanco:#fff;
+  --ok:#1A9E8F; --warn:#E0A100; --bad:#ED1164;
+  --radio:14px; --sombra:0 2px 10px rgba(45,10,68,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Host Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:var(--fondo);font-size:15px;line-height:1.5}
+h1,h2,h3,h4{line-height:1.2;margin:0 0 .5em}
+h2{font-size:1.45rem;color:var(--morado-osc)}
+h3{font-size:1.1rem;color:var(--morado)}
+p{margin:0 0 .8em}
+a{color:var(--morado)}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:.95rem;color:var(--texto)}
+.oculto{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- Encabezado ---------- */
+.topbar{background:var(--morado);color:#fff}
+.topbar .in{max-width:1240px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.2px}
+.marca .k{width:38px;height:38px;border-radius:9px;background:conic-gradient(from 200deg,var(--magenta) 0 25%,var(--lima) 0 50%,var(--teal) 0 75%,var(--morado-osc) 0);flex:none}
+.marca small{display:block;font-weight:500;opacity:.85;font-size:.8rem}
+.topbar .esp{flex:1}
+.usuario{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.usuario .av{width:32px;height:32px;border-radius:50%;background:var(--lima);color:var(--morado-osc);display:grid;place-items:center;font-weight:800}
+.btn-link{background:none;border:0;color:var(--lima);text-decoration:underline;padding:0}
+nav.pasos{background:#fff;border-bottom:1px solid var(--borde);position:sticky;top:0;z-index:20}
+nav.pasos .in{max-width:1240px;margin:auto;padding:0 12px;display:flex;gap:2px;overflow-x:auto}
+nav.pasos button{border:0;background:none;padding:14px 14px 12px;font-weight:600;color:var(--suave);border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:8px}
+nav.pasos button .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--morado-cl);color:var(--morado);font-size:.8rem;font-weight:800}
+nav.pasos button[aria-current="page"]{color:var(--morado-osc);border-bottom-color:var(--magenta)}
+nav.pasos button[aria-current="page"] .n{background:var(--magenta);color:#fff}
+nav.pasos button.hecho .n{background:var(--teal);color:#fff}
+
+main{max-width:1240px;margin:auto;padding:24px 20px 60px}
+.card{background:var(--blanco);border-radius:var(--radio);box-shadow:var(--sombra);padding:22px;margin-bottom:20px}
+.card.borde-lima{border-top:5px solid var(--lima)}
+.card.borde-mag{border-top:5px solid var(--magenta)}
+.card.borde-teal{border-top:5px solid var(--teal)}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.cab-vista{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.cab-vista p{color:var(--suave);max-width:760px;margin:0}
+.eti{display:inline-block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--magenta);margin-bottom:6px}
+
+.btn{border:0;border-radius:999px;padding:11px 22px;font-weight:700;background:var(--magenta);color:#fff;display:inline-flex;align-items:center;gap:8px;transition:filter .15s}
+.btn:hover{filter:brightness(.92)}
+.btn:focus-visible,nav.pasos button:focus-visible,.chip:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+.btn.sec{background:var(--morado-cl);color:var(--morado)}
+.btn.lima{background:var(--lima);color:var(--morado-osc)}
+.btn.teal{background:var(--teal)}
+.btn.peq{padding:7px 14px;font-size:.85rem}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+label.campo{display:block;font-weight:600;font-size:.88rem;margin-bottom:12px}
+label.campo span.ayuda{display:block;font-weight:400;color:var(--suave);font-size:.8rem}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid var(--borde);border-radius:10px;padding:9px 11px;background:#fff;margin-top:5px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--morado);box-shadow:0 0 0 3px var(--morado-cl)}
+textarea{min-height:70px;resize:vertical}
+input.celda{margin:0;padding:6px 8px;min-width:80px;text-align:right}
+input.celda.txt{text-align:left;min-width:150px}
+
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--borde);text-align:right;vertical-align:middle}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--morado-osc);color:#fff;font-weight:600;position:sticky;top:0}
+tbody tr:nth-child(even){background:#FBF9FC}
+tfoot td{font-weight:800;background:var(--lima-cl)}
+.tabla-scroll{overflow:auto;border-radius:10px;border:1px solid var(--borde)}
+.tabla-scroll.alta{max-height:420px}
+
+.kpi{background:var(--morado-cl);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:1.45rem;font-weight:800;color:var(--morado-osc)}
+.kpi .l{font-size:.8rem;color:var(--suave)}
+.kpi.mag{background:var(--magenta-cl)} .kpi.mag .v{color:var(--magenta)}
+.kpi.teal{background:var(--teal-cl)} .kpi.teal .v{color:var(--teal)}
+.kpi.lima{background:var(--lima-cl)}
+
+.nota{background:var(--lima-cl);border-left:5px solid var(--lima);border-radius:10px;padding:12px 14px;font-size:.88rem;margin:12px 0}
+.nota.mag{background:var(--magenta-cl);border-color:var(--magenta)}
+.nota.teal{background:var(--teal-cl);border-color:var(--teal)}
+.formula{font-family:ui-monospace,Consolas,monospace;background:var(--morado-osc);color:#fff;border-radius:10px;padding:12px 14px;font-size:.85rem;overflow-x:auto;white-space:pre}
+
+.semaforo{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px}
+.semaforo::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.sem-ok{color:var(--ok);background:var(--teal-cl)}
+.sem-warn{color:#9A6B00;background:#FFF4D6}
+.sem-bad{color:var(--bad);background:var(--magenta-cl)}
+
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.subtabs button{border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:7px 16px;font-weight:600;color:var(--suave)}
+.subtabs button[aria-selected="true"]{background:var(--morado);border-color:var(--morado);color:#fff}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:6px 13px;font-size:.84rem;font-weight:600;color:var(--suave);text-align:left}
+.chip[aria-pressed="true"]{color:#fff}
+.etapa-atr .chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal)}
+.etapa-conv .chip[aria-pressed="true"]{background:var(--morado);border-color:var(--morado)}
+.etapa-fid .chip[aria-pressed="true"]{background:var(--magenta);border-color:var(--magenta)}
+.etapa{border-radius:12px;padding:16px;margin-bottom:14px;border:1.5px solid var(--borde)}
+.etapa h4{margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.etapa h4 .pt{width:12px;height:12px;border-radius:50%}
+.etapa-atr{background:linear-gradient(90deg,var(--teal-cl),#fff 60%)}
+.etapa-conv{background:linear-gradient(90deg,var(--morado-cl),#fff 60%)}
+.etapa-fid{background:linear-gradient(90deg,var(--magenta-cl),#fff 60%)}
+
+.lista-checks{list-style:none;padding:0;margin:0}
+.lista-checks li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--borde);font-size:.9rem;align-items:flex-start}
+.lista-checks li .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.8rem}
+.ic.ok{background:var(--ok)} .ic.warn{background:var(--warn)} .ic.bad{background:var(--bad)}
+
+.barra-prog{height:10px;background:var(--morado-cl);border-radius:999px;overflow:hidden}
+.barra-prog div{height:100%;background:linear-gradient(90deg,var(--teal),var(--lima));transition:width .3s}
+
+/* ---------- Inicio ---------- */
+.hero{background:linear-gradient(135deg,var(--morado-osc),var(--morado) 60%,#7a2a8f);color:#fff;border-radius:20px;padding:36px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;border:40px solid rgba(207,216,1,.25)}
+.hero h1{font-size:2.1rem;max-width:760px}
+.hero h1 em{font-style:normal;color:var(--lima)}
+.hero p{max-width:720px;opacity:.92}
+.ficha{display:grid;grid-template-columns:200px 1fr;border-radius:12px;overflow:hidden;border:1px solid var(--borde);font-size:.92rem}
+.ficha div{padding:11px 14px;border-bottom:1px solid var(--borde)}
+.ficha div:nth-child(odd){background:var(--morado);color:#fff;font-weight:700}
+.ficha div:nth-last-child(-n+2){border-bottom:0}
+@media(max-width:600px){.ficha{grid-template-columns:1fr}}
+.pasos-ruta{counter-reset:p;list-style:none;padding:0;margin:0}
+.pasos-ruta li{counter-increment:p;display:flex;gap:12px;margin-bottom:10px;font-size:.92rem}
+.pasos-ruta li::before{content:counter(p);flex:none;width:26px;height:26px;border-radius:50%;background:var(--lima);color:var(--morado-osc);font-weight:800;display:grid;place-items:center}
+
+/* ---------- Gráficos ---------- */
+.grafico svg{width:100%;height:auto;display:block}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--suave);margin-top:6px}
+.leyenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.anios{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.anios button{border:0;border-radius:10px;padding:10px 18px;font-weight:800;background:var(--morado-cl);color:var(--morado);position:relative}
+.anios button[aria-selected="true"]{background:var(--morado-osc);color:var(--lima)}
+.anios button .dot{position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%}
+
+/* ---------- Microlección y quiz ---------- */
+.leccion{background:#fff;border-radius:var(--radio);box-shadow:var(--sombra);margin-bottom:20px;overflow:hidden;border:2px solid var(--morado-cl)}
+.leccion > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(90deg,var(--morado-osc),var(--morado));color:#fff}
+.leccion > summary::-webkit-details-marker{display:none}
+.leccion > summary .ico{width:38px;height:38px;border-radius:10px;background:var(--lima);color:var(--morado-osc);display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex:none}
+.leccion > summary .tt{flex:1}
+.leccion > summary .tt small{display:block;color:var(--lima);font-weight:700;font-size:.72rem;letter-spacing:.8px;text-transform:uppercase}
+.leccion > summary .tt strong{font-size:1.08rem}
+.leccion > summary .prog{font-size:.8rem;background:rgba(255,255,255,.15);border-radius:999px;padding:4px 12px;white-space:nowrap}
+.leccion > summary .flecha{transition:transform .2s}
+.leccion[open] > summary .flecha{transform:rotate(180deg)}
+.lec-tabs{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid var(--borde);overflow-x:auto;background:var(--fondo)}
+.lec-tabs button{border:0;background:none;padding:10px 14px;font-weight:700;color:var(--suave);border-bottom:3px solid transparent;white-space:nowrap}
+.lec-tabs button[aria-selected="true"]{color:var(--morado-osc);border-bottom-color:var(--lima);background:#fff;border-radius:8px 8px 0 0}
+.lec-body{padding:18px 22px;font-size:.93rem}
+.lec-body ol,.lec-body ul{padding-left:20px;margin:0 0 .8em}
+.lec-body li{margin-bottom:4px}
+.lec-body table{margin:8px 0}
+.lec-body td{text-align:left;vertical-align:top}
+.tareas{list-style:none;padding:0!important}
+.tareas li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--borde)}
+.tareas .bx{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--borde);display:grid;place-items:center;color:#fff;font-weight:800;font-size:.8rem}
+.tareas li.ok .bx{background:var(--teal);border-color:var(--teal)}
+.tareas li.ok span.t{color:var(--suave);text-decoration:line-through}
+.evita li::marker{content:"✕  ";color:var(--magenta);font-weight:800}
+.lectura a{font-weight:700}
+.guia{display:flex;gap:12px;align-items:center;background:var(--lima-cl);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:.9rem}
+.guia strong{color:var(--morado-osc)}
+.quiz{border-top:5px solid var(--morado)}
+.quiz .pregunta{border:1.5px solid var(--borde);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.quiz .pregunta p.q{font-weight:700;margin-bottom:10px}
+.quiz .ops{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){.quiz .ops{grid-template-columns:1fr}}
+.quiz .op{border:1.5px solid var(--borde);background:#fff;border-radius:10px;padding:9px 12px;text-align:left;font-weight:600;color:var(--texto)}
+.quiz .op:hover:not(:disabled){border-color:var(--morado);background:var(--morado-cl)}
+.quiz .op.bien{background:var(--teal-cl);border-color:var(--teal);color:#0e5e55}
+.quiz .op.mal{background:var(--magenta-cl);border-color:var(--magenta);color:#9b0c42}
+.quiz .op:disabled{cursor:default}
+.quiz .fb{margin-top:10px;font-size:.88rem;border-radius:10px;padding:10px 12px}
+.quiz .fb.bien{background:var(--teal-cl)} .quiz .fb.mal{background:var(--magenta-cl)}
+
+/* ---------- Certificado ---------- */
+.cert{position:relative;background:#fff;aspect-ratio:1.414/1;max-width:1000px;margin:0 auto;border-radius:6px;box-shadow:0 8px 30px rgba(45,10,68,.18);overflow:hidden;padding:5.5% 7%;display:flex;flex-direction:column;text-align:center;color:var(--morado-osc)}
+.cert::before{content:"";position:absolute;inset:14px;border:2px solid var(--morado);border-radius:4px;pointer-events:none}
+.cert .franja{position:absolute;left:0;top:0;bottom:0;width:18px;background:linear-gradient(180deg,var(--magenta) 0 25%,var(--lima) 0 50%,var(--teal) 0 75%,var(--morado) 0)}
+.cert .sup{font-size:clamp(.6rem,1.3vw,.85rem);letter-spacing:3px;text-transform:uppercase;color:var(--magenta);font-weight:700}
+.cert h2{font-size:clamp(1.3rem,3.6vw,2.6rem);margin:.3em 0 .1em;color:var(--morado-osc)}
+.cert .otorga{font-size:clamp(.7rem,1.4vw,1rem);color:var(--suave)}
+.cert .nombre{font-size:clamp(1.4rem,4vw,2.8rem);font-weight:800;color:var(--morado);margin:.25em 0;border-bottom:3px solid var(--lima);display:inline-block;padding:0 .6em .1em}
+.cert .texto{font-size:clamp(.7rem,1.45vw,1.02rem);max-width:80%;margin:.4em auto;line-height:1.5}
+.cert .datos{display:flex;justify-content:center;gap:4%;margin-top:auto;font-size:clamp(.6rem,1.2vw,.85rem)}
+.cert .datos div{border-top:2px solid var(--morado-cl);padding-top:6px;min-width:22%}
+.cert .datos strong{display:block;color:var(--morado-osc);font-size:1.1em}
+.cert .nivel{display:inline-block;background:var(--lima);color:var(--morado-osc);font-weight:800;border-radius:999px;padding:.25em 1em;font-size:clamp(.65rem,1.3vw,.95rem);margin-top:.3em}
+.req li{padding:6px 0}
+
+footer{background:var(--morado-osc);color:#D9CFE2;font-size:.82rem}
+footer .in{max-width:1240px;margin:auto;padding:24px 20px}
+footer a{color:var(--lima)}
+footer ol{padding-left:18px;margin:8px 0 0}
+footer li{margin-bottom:6px}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--morado-osc);color:#fff;padding:12px 20px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:transform .3s;z-index:99;font-weight:600}
+.toast.ver{transform:translateX(-50%) translateY(0)}
+
+/* ---------- Impresión ---------- */
+@media print{
+  .topbar,nav.pasos,footer,.no-print,.toast{display:none!important}
+  body{background:#fff;font-size:11.5px}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid;padding:14px}
+  section.vista{display:none!important}
+  body:not(.print-cert) section#v-informe{display:block!important}
+  body.print-cert section#v-certificado{display:block!important}
+  body.print-cert #v-certificado > :not(#cert-wrap){display:none!important}
+  body.print-cert .cert{box-shadow:none;margin:0;width:100%}
+  thead th{background:#2D0A44!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ---------- v3: contraste AA, accesibilidad y nuevos componentes ---------- */
+:root{--mag-txt:#C40D52;--teal-txt:#0D6B60;--ok:#0D6B60;--bad:#C40D52}
+.eti{color:var(--mag-txt)}
+.btn{background:#D60F5A}
+.btn.teal{background:#137F73}
+.kpi.mag .v{color:var(--mag-txt)} .kpi.teal .v{color:var(--teal-txt)}
+.sem-ok{color:var(--teal-txt)} .sem-bad{color:var(--mag-txt)}
+.chip:not([aria-pressed="true"]){color:#4A4152}
+.etapa-atr .chip[aria-pressed="true"]{background:#137F73;border-color:#137F73}
+.etapa-fid .chip[aria-pressed="true"]{background:#D60F5A;border-color:#D60F5A}
+.saltar{position:absolute;left:-999px;top:8px;z-index:100;background:var(--lima);color:var(--morado-osc);padding:10px 16px;border-radius:8px;font-weight:800}
+.saltar:focus{left:12px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.subtabs button:focus-visible,.anios button:focus-visible,.lec-tabs button:focus-visible,.quiz .op:focus-visible,.opcion-ev:focus-visible,.fases button:focus-visible{outline:3px solid var(--morado);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* Fases */
+.fases{display:flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px;gap:2px}
+.fases button{border:0;background:none;color:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.82rem}
+.fases button[aria-pressed="true"]{background:var(--lima);color:var(--morado-osc)}
+.fases button[aria-disabled="true"]{opacity:.75}
+body:not(.modo-propia) .solo-propia{display:none!important}
+body.modo-propia .solo-caso{display:none!important}
+body.modo-propia nav.pasos{border-bottom:3px solid var(--lima)}
+.sello{display:inline-block;background:var(--morado-osc);color:var(--lima);font-size:.75rem;font-weight:800;padding:5px 12px;border-radius:999px;letter-spacing:.4px}
+/* Estrategias con efecto */
+.chip{display:flex;flex-direction:column;gap:2px;border-radius:12px;max-width:100%}
+.chip small{font-weight:500;font-size:.74rem;opacity:.9;line-height:1.3}
+.tasa{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--borde)}
+.tasa small{color:var(--suave);font-size:.76rem}
+.tasa-v{font-size:1.2rem;font-weight:800;color:var(--teal-txt);white-space:nowrap}
+.tasa-v.baja{color:var(--mag-txt)}
+.pegajoso{position:sticky;top:64px}
+@media(max-width:900px){.pegajoso{position:static}}
+.cap-barra{display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--borde);margin:4px 0 6px}
+.cap-barra span{display:block;height:100%}
+/* Evento */
+.evento-noticia{background:linear-gradient(120deg,var(--morado-osc),var(--morado));color:#fff}
+.evento-noticia h3{color:var(--lima)} .evento-noticia .eti{color:#fff;opacity:.85}
+.opcion-ev{text-align:left;display:flex;flex-direction:column;gap:6px;border:2px solid var(--borde);font:inherit;color:var(--texto);background:#fff}
+.opcion-ev .letra{width:34px;height:34px;border-radius:50%;background:var(--morado-cl);color:var(--morado);display:grid;place-items:center;font-weight:800}
+.opcion-ev span{font-size:.88rem}
+.opcion-ev .impacto{background:var(--fondo);border-radius:8px;padding:8px 10px;margin-top:auto}
+.opcion-ev[aria-pressed="true"]{border-color:var(--magenta);box-shadow:0 0 0 3px var(--magenta-cl)}
+.opcion-ev[aria-pressed="true"] .letra{background:var(--magenta);color:#fff}
+tr.fila-sel td{background:var(--magenta-cl)!important;font-weight:700}
+.campo .ayuda{display:block;font-weight:400;font-size:.76rem;color:var(--suave)}
+
+</style>
+</head>
+<body>
+<a href="#contenido" class="saltar">Saltar al contenido</a>
+
+<!-- ===================== REGISTRO / INICIO ===================== -->
+<div id="pantalla-inicio">
+  <header class="topbar"><div class="in">
+    <div class="marca"><div class="k" aria-hidden="true"></div><div>Simulador de ingresos y embudo de ventas<small>Fundación Universitaria Konrad Lorenz · Emprendimiento</small></div></div>
+  </div></header>
+  <main>
+    <section class="hero">
+      <span class="eti" style="color:var(--lima)">Temática 2 · Monetizar la oportunidad de negocio</span>
+      <h1>Proyecta los ingresos de tu oportunidad a <em>5 años</em> y conéctalos con tu <em>embudo de ventas</em></h1>
+      <p>Primero practicarás con el caso de un café de especialidad en Bogotá, con un dataset propio para ti: competidores, encuesta de consumo y supuestos macroeconómicos. Después aplicarás el mismo método a tu propia oportunidad de negocio.</p>
+    </section>
+
+    <div class="grid g2" style="margin-top:22px">
+      <div class="card borde-lima">
+        <h3>Información del curso</h3>
+        <div class="ficha">
+          <div>Programa académico</div><div>Tecnología en desarrollo de software</div>
+          <div>Nombre de asignatura</div><div>Emprendimiento</div>
+          <div>Resultado de aprendizaje</div><div>Aplicar herramientas estratégicas clave para la construcción de proyectos emprendedores en el desarrollo de un plan y elementos comunicativos para difusión.</div>
+          <div>Temática</div><div>Temática 2 · Monetizar la oportunidad de negocio</div>
+          <div>Objetivo del recurso</div><div>Proyectar los ingresos de la oportunidad con supuestos verificables y conectarlos con una estrategia de mercadeo coherente.</div>
+        </div>
+      </div>
+
+      <div class="card borde-mag">
+        <h3>Regístrate para comenzar</h3>
+        <p style="color:var(--suave);font-size:.9rem">Tu nombre aparecerá en el informe y en el certificado, y genera un dataset único para ti. El avance se guarda automáticamente en este navegador.</p>
+        <form id="form-registro" novalidate>
+          <div class="grid g2" style="gap:12px">
+            <label class="campo">Nombre(s)<input type="text" id="reg-nombre" autocomplete="given-name" required></label>
+            <label class="campo">Apellido(s)<input type="text" id="reg-apellido" autocomplete="family-name" required></label>
+          </div>
+          <p id="reg-error" class="nota mag oculto" role="alert">Escribe tu nombre y tu apellido para continuar.</p>
+          <button class="btn" type="submit">Ingresar al simulador →</button>
+        </form>
+        <h3 style="margin-top:24px">Ruta de trabajo</h3>
+        <ol class="pasos-ruta">
+          <li><strong>Fase 1 · Caso guiado.</strong> Aprende cada concepto, trabaja con tu dataset y proyecta los ingresos del café.</li>
+          <li>Diseña el embudo de cada año eligiendo estrategias que tienen costo y efecto.</li>
+          <li>Enfrenta un evento inesperado y decide cómo responder.</li>
+          <li>Descarga tu informe y tu certificado.</li>
+          <li><strong>Fase 2 · Mi oportunidad.</strong> Aplica el mismo método a tu propio emprendimiento.</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================== APLICACIÓN ===================== -->
+<div id="app" class="oculto">
+  <header class="topbar"><div class="in">
+    <div class="marca"><div class="k" aria-hidden="true"></div><div>Simulador de ingresos y embudo de ventas<small>Emprendimiento · Temática 2 · Monetizar la oportunidad de negocio</small></div></div>
+    <div class="esp"></div>
+    <div class="fases" role="group" aria-label="Fase de trabajo"><button type="button" data-fase="caso">Fase 1 · Caso guiado</button><button type="button" data-fase="propia" id="btn-fase2">Fase 2 · Mi oportunidad</button></div>
+    <div class="usuario"><div class="av" id="u-iniciales">--</div><div><strong id="u-nombre"></strong><br><button class="btn-link" id="btn-salir" type="button">Cambiar estudiante</button></div></div>
+  </div></header>
+
+  <nav class="pasos" aria-label="Pasos del simulador"><div class="in" id="nav-pasos"></div></nav>
+
+  <main id="contenido" tabindex="-1">
+    <!-- 1. CASO / MI OPORTUNIDAD -->
+    <section class="vista" id="v-caso">
+      <div class="cab-vista"><div><span class="eti" id="eti-caso">Paso 1 · Estudio de caso</span><h2 id="tit-caso">Tostadero Altamira: café de especialidad en Bogotá</h2>
+      <p id="sub-caso">Lee el caso. Las cifras son ficticias y se crearon con fines académicos, con órdenes de magnitud verosímiles. Tu dataset es único: sus números son distintos a los de tus compañeros.</p></div></div>
+      <div class="solo-caso">
+        <div class="grid g2">
+          <div class="card borde-teal">
+            <h3>El negocio</h3>
+            <p><strong>Tostadero Altamira</strong> es un emprendimiento creado por dos tecnólogas en desarrollo de software y un caficultor del Huila. Compran café de especialidad (puntaje SCA ≥ 84) a pequeños productores de Huila y Nariño, lo tuestan en Bogotá y lo venden en <strong>bolsas de 340 g</strong> (grano o molido) a través de una tienda en línea, WhatsApp y un punto de venta pequeño en Chapinero.</p>
+            <p>El producto que vas a proyectar es la <strong>bolsa de 340 g</strong>. El precio de lanzamiento, a pesos de 2026, está entre $38.000 y $46.000 según la competencia y la disposición a pagar de la encuesta. Por cada bolsa, después de pagar café verde, tueste, empaque y envío, queda un <strong>margen bruto</strong> cercano al 45 %.</p>
+            <p>El equipo quiere lanzar en enero de 2027 y presentar a un fondo de capital semilla una proyección de ingresos 2027–2031 que se pueda verificar con datos, junto con un plan de mercadeo que explique <em>cómo</em> conseguirá esos clientes y <em>cuánto</em> costará conseguirlos.</p>
+          </div>
+          <div class="card borde-mag">
+            <h3>El reto</h3>
+            <p>El fondo rechazó la primera versión porque decía «venderemos 1.000 bolsas al mes desde el primer mes» sin explicar de dónde salía la cifra ni cómo se atraerían esos clientes. Te contratan para:</p>
+            <ol>
+              <li><strong>Dimensionar el mercado</strong> con la facturación de los competidores, su precio medio y la encuesta de consumo.</li>
+              <li><strong>Fijar supuestos verificables</strong>: clientes por año, bolsas por cliente al año y precio unitario, cada uno con su fuente.</li>
+              <li><strong>Proyectar los ingresos 2027–2031</strong> aplicando la inflación esperada por el Banco de la República.</li>
+              <li><strong>Diseñar el embudo de cada año</strong> con estrategias que cuestan dinero, y demostrar que cada cliente deja más de lo que cuesta conseguirlo.</li>
+              <li><strong>Responder a un evento inesperado</strong> y defender tu decisión.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="grid g3">
+          <div class="kpi"><div class="v">4</div><div class="l">competidores con facturación conocida</div></div>
+          <div class="kpi teal"><div class="v">120</div><div class="l">respuestas de la encuesta de consumo</div></div>
+          <div class="kpi mag"><div class="v">2027–2031</div><div class="l">horizonte de proyección (año base de precios: 2026)</div></div>
+        </div>
+        <div class="nota" style="margin-top:20px"><strong>Conceptos clave.</strong> Ingresos = clientes × unidades por cliente × precio unitario. A <strong>precios corrientes</strong> el precio sube cada año con la inflación; a <strong>precios constantes</strong> se expresa en pesos de 2026 para ver el crecimiento real. El <strong>embudo</strong> traduce los clientes proyectados en visitantes y prospectos que hay que atraer y convertir, y en clientes que hay que retener; cada estrategia tiene un costo.</div>
+      </div>
+      <div class="solo-propia">
+        <div class="card borde-lima">
+          <h3>Describe tu oportunidad de negocio</h3>
+          <p style="color:var(--suave);font-size:.9rem">Usa la oportunidad que vienes trabajando en el curso. Con estos datos el simulador adapta los textos y el informe.</p>
+          <div class="grid g2" style="gap:12px">
+            <label class="campo">Nombre del emprendimiento<input type="text" data-path="w.negocio.nombre" placeholder="Ej.: AgroConecta"></label>
+            <label class="campo">Producto o servicio que vas a proyectar<input type="text" data-path="w.negocio.producto" placeholder="Ej.: suscripción mensual a la app"></label>
+            <label class="campo">Unidad de venta<span class="ayuda">Lo que cuentas al vender: una suscripción mensual, un plato, una consulta, una caja…</span><input type="text" data-path="w.negocio.unidad" placeholder="Ej.: suscripción mensual"></label>
+            <label class="campo">Ciudad o zona<input type="text" data-path="w.negocio.ciudad" placeholder="Ej.: Bogotá, localidad de Suba"></label>
+          </div>
+          <label class="campo">Cliente ideal<textarea data-path="w.negocio.cliente" placeholder="¿Quién compra? Edad, ocupación, necesidad, cómo compra hoy…"></textarea></label>
+          <label class="campo">Propuesta de valor<textarea data-path="w.negocio.propuesta" placeholder="¿Por qué te comprarían a ti y no a la competencia?"></textarea></label>
+        </div>
+      </div>
+      <div class="acciones"><button class="btn" data-ir="dataset">Ir al dataset →</button></div>
+    </section>
+
+    <!-- 2. DATASET -->
+    <section class="vista" id="v-dataset">
+      <div class="cab-vista"><div><span class="eti">Paso 2 · Dataset</span><h2 id="tit-dataset">Trabaja sobre los datos</h2>
+      <p id="sub-dataset">Edita, filtra y descarga los datos. Los resultados que calcules aquí puedes llevarlos a tus supuestos con un clic; quedan registrados como fuente.</p></div>
+      <div class="acciones no-print solo-caso"><span class="sello" id="sello-dataset"></span><button class="btn sec peq" id="btn-csv-todo">Descargar dataset (CSV)</button></div></div>
+
+      <div class="solo-caso">
+        <div class="subtabs" role="tablist" id="subtabs-ds">
+          <button role="tab" data-ds="comp" aria-selected="true">Competidores</button>
+          <button role="tab" data-ds="enc" aria-selected="false">Encuesta de consumo</button>
+          <button role="tab" data-ds="macro" aria-selected="false">Mercado, costos e inflación</button>
+          <button role="tab" data-ds="bench" aria-selected="false">Referencias del embudo</button>
+        </div>
+
+        <div data-dspanel="comp">
+          <div class="card">
+            <h3>Competidores en Bogotá (cifras de 2025)</h3>
+            <p style="color:var(--suave);font-size:.9rem">Método de Emprendedores: de la facturación total de cada competidor se toma la parte que viene de la línea de café en bolsa y de Bogotá; al dividirla por el precio medio obtienes las <strong>bolsas que vende al año</strong>. Puedes editar las celdas o agregar competidores.</p>
+            <div class="tabla-scroll"><table id="tabla-comp"></table></div>
+            <div class="acciones" style="margin-top:12px"><button class="btn sec peq" data-addcomp>+ Agregar competidor</button><button class="btn sec peq" id="btn-reset-comp">Restaurar mis datos originales</button></div>
+            <div class="formula" style="margin-top:14px">Bolsas al año = Facturación × % línea café en bolsa × % ventas en Bogotá ÷ Precio medio</div>
+          </div>
+          <div class="grid g3" id="kpis-comp"></div>
+        </div>
+
+        <div data-dspanel="enc" class="oculto">
+          <div class="card">
+            <h3>Encuesta de consumo de café (n = 120, hogares de estratos 3 a 6 en Bogotá)</h3>
+            <div class="grid g4" style="gap:12px">
+              <label class="campo">Estrato<select id="f-estrato"><option value="">Todos</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+              <label class="campo">Canal de descubrimiento<select id="f-canal"><option value="">Todos</option></select></label>
+              <label class="campo">Consume café de especialidad<select id="f-consume"><option value="">Todos</option><option>Sí</option><option>No</option></select></label>
+              <label class="campo">Edad<select id="f-edad"><option value="">Todas</option><option value="18-29">18 a 29</option><option value="30-44">30 a 44</option><option value="45-65">45 a 65</option></select></label>
+            </div>
+          </div>
+          <div class="grid g4" id="kpis-enc"></div>
+          <div class="grid g2">
+            <div class="card"><h3>¿Dónde descubren el café? (consumidores)</h3><div class="grafico" id="g-canal"></div></div>
+            <div class="card"><h3>Precio máximo que pagarían por 340 g (consumidores)</h3><div class="grafico" id="g-precio"></div></div>
+          </div>
+          <div class="card">
+            <h3>Llevar resultados a tus supuestos</h3>
+            <p style="color:var(--suave);font-size:.9rem">Se usa el filtro activo. La fuente se escribe sola con el tamaño de la muestra y el filtro aplicado.</p>
+            <div class="acciones"><button class="btn teal peq" id="usar-unidades">Usar bolsas/año por cliente</button><button class="btn teal peq" id="usar-consumo">Usar % de consumo en el mercado</button><button class="btn teal peq" id="usar-precio">Ver precio de referencia</button></div>
+            <div id="msg-usar" class="nota teal oculto" role="status"></div>
+          </div>
+          <div class="card"><h3>Respuestas</h3><div class="tabla-scroll alta"><table id="tabla-enc"></table></div></div>
+        </div>
+
+        <div data-dspanel="macro" class="oculto">
+          <div class="grid g2">
+            <div class="card">
+              <h3>Mercado objetivo</h3>
+              <label class="campo">Hogares de estratos 3 a 6 en Bogotá<span class="ayuda">Dato ilustrativo para el caso.</span><input type="number" data-path="w.mercado.hogares" min="0" step="1000"></label>
+              <label class="campo">% de hogares que consume café de especialidad<span class="ayuda">Tómalo de la encuesta (botón «Usar % de consumo») o escríbelo.</span><input type="number" data-path="w.mercado.pctCons" min="0" max="100" step="0.1"></label>
+              <div id="out-topdown"></div>
+            </div>
+            <div class="card">
+              <h3>Estructura de costos de una bolsa (2026)</h3>
+              <div class="tabla-scroll"><table><thead><tr><th>Concepto</th><th>% del precio</th></tr></thead><tbody>
+                <tr><td>Café verde de especialidad</td><td>30 %</td></tr><tr><td>Tueste y energía</td><td>8 %</td></tr><tr><td>Empaque con válvula</td><td>7 %</td></tr><tr><td>Envío y comisiones de pago</td><td>10 %</td></tr></tbody>
+                <tfoot><tr><td>Margen bruto por bolsa</td><td>45 %</td></tr></tfoot></table></div>
+              <p style="font-size:.82rem;color:var(--suave);margin-top:8px">El margen bruto es lo que queda de cada venta para pagar el mercadeo, la nómina y la utilidad. Lo usarás en el embudo para saber si conseguir un cliente es rentable.</p>
+            </div>
+          </div>
+          <div class="card" data-inflacion></div>
+        </div>
+
+        <div data-dspanel="bench" class="oculto">
+          <div class="card" data-bench></div>
+          <div class="card">
+            <h3>Histórico de un competidor (Origen Sierra, 2025)</h3>
+            <div class="tabla-scroll"><table id="tabla-hist"></table></div>
+            <p style="font-size:.82rem;color:var(--suave);margin-top:8px">Calcula tú mismo las tasas: prospectos ÷ visitantes y clientes nuevos ÷ prospectos.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="solo-propia">
+        <div class="card">
+          <h3>Tus competidores</h3>
+          <p style="color:var(--suave);font-size:.9rem">Aplica el mismo método de Emprendedores: busca la facturación de tus competidores (por ejemplo en el registro mercantil, sus reportes o estimaciones razonadas), qué parte viene del producto con el que compites, qué parte de tu ciudad o zona y su precio medio.</p>
+          <div class="tabla-scroll"><table id="tabla-comp-p"></table></div>
+          <div class="acciones" style="margin-top:12px"><button class="btn sec peq" data-addcomp>+ Agregar competidor</button></div>
+          <div class="formula" style="margin-top:14px">Unidades al año = Facturación × % línea del producto × % ventas en tu zona ÷ Precio medio</div>
+          <div class="grid g3" id="kpis-comp-p" style="margin-top:14px"></div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>Tu investigación de consumo</h3>
+            <p style="color:var(--suave);font-size:.9rem">Resume tu encuesta, tus entrevistas o una fuente secundaria. Estos valores reemplazan la encuesta del caso.</p>
+            <div class="grid g2" style="gap:12px">
+              <label class="campo">Personas consultadas (n)<input type="number" data-path="w.inv.n" min="0"></label>
+              <label class="campo">% que compra o compraría<input type="number" data-path="w.inv.pctCons" min="0" max="100" step="0.1"></label>
+              <label class="campo">Unidades que compra cada cliente al mes<input type="number" data-path="w.inv.unidMes" min="0" step="0.1"></label>
+              <label class="campo">Precio máximo promedio que pagaría<input type="number" data-path="w.inv.precioMax" min="0" step="500"></label>
+            </div>
+            <label class="campo">Fuente y método<textarea data-path="w.inv.fuente" placeholder="Ej.: encuesta propia en Google Forms a 45 personas de la localidad de Suba, noviembre de 2026…"></textarea></label>
+          </div>
+          <div class="card">
+            <h3>Mercado objetivo y costos</h3>
+            <label class="campo">Población o empresas objetivo en tu zona<input type="number" data-path="w.mercado.hogares" min="0" step="100"></label>
+            <label class="campo">Margen bruto por unidad (%)<span class="ayuda">Precio − costo directo de producir y entregar una unidad, como % del precio.</span><input type="number" data-path="w.sup.margen" min="0" max="100" step="1"></label>
+            <div id="out-topdown-p"></div>
+          </div>
+        </div>
+        <div class="card" data-inflacion></div>
+        <div class="card" data-bench></div>
+      </div>
+      <div class="acciones"><button class="btn" data-ir="supuestos">Definir mis supuestos →</button></div>
+    </section>
+
+    <!-- 3. SUPUESTOS -->
+    <section class="vista" id="v-supuestos">
+      <div class="cab-vista"><div><span class="eti">Paso 3 · Supuestos verificables</span><h2>Clientes, unidades y precio por año</h2>
+      <p>Cada supuesto debe tener una fuente. El semáforo indica si el valor está apoyado en el dataset (verde), si es razonable pero falta justificarlo mejor (amarillo) o si no tiene soporte (rojo).</p></div>
+      <div class="acciones no-print"><button class="btn sec peq" id="btn-limpiar">Limpiar supuestos</button></div></div>
+
+      <div class="card borde-lima">
+        <h3>Asistente de cuota de mercado (opcional)</h3>
+        <p style="color:var(--suave);font-size:.9rem">Calcula los clientes de cada año a partir del mercado que dimensionaste con los competidores. Luego puedes ajustar cada año a mano.</p>
+        <div class="grid g4" style="gap:12px">
+          <label class="campo">Clientes del mercado (año 1)<span class="ayuda">Unidades del mercado ÷ unidades por cliente</span><input type="number" id="as-mercado" readonly></label>
+          <label class="campo">Cuota de mercado año 1 (%)<input type="number" id="as-cuota" step="0.1" min="0" value="3"></label>
+          <label class="campo">Aumento de cuota por año (puntos)<input type="number" id="as-incr" step="0.1" min="0" value="0.8"></label>
+          <label class="campo">Crecimiento del mercado por año (%)<input type="number" id="as-crec" step="0.1" value="6"></label>
+        </div>
+        <div class="acciones"><button class="btn lima peq" id="btn-asistente">Calcular y llevar a la tabla</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Tabla de supuestos 2027–2031</h3>
+        <div class="grid g3" style="gap:12px;max-width:820px">
+          <label class="campo"><span id="lbl-precio">Precio unitario base, bolsa 340 g (pesos de 2026)</span><input type="number" data-path="w.sup.precioBase" min="0" step="500"></label>
+          <label class="campo">Margen bruto por unidad (%)<span class="ayuda" id="ayuda-margen">Dato del dataset: estructura de costos.</span><input type="number" data-path="w.sup.margen" min="0" max="100" step="1"></label>
+        </div>
+        <div class="tabla-scroll"><table id="tabla-sup"></table></div>
+        <p style="font-size:.82rem;color:var(--suave);margin-top:8px">El <strong>ajuste real de precio</strong> es el aumento por encima de la inflación (precio relativo). Déjalo en 0 si el precio solo sube con la inflación.</p>
+      </div>
+
+      <div class="grid g2" id="bloques-fuente"></div>
+
+      <div class="card borde-teal solo-caso" id="card-experto">
+        <h3>Compara tu respuesta con la del experto</h3>
+        <p style="color:var(--suave);font-size:.9rem">Se habilita cuando completas tus propios supuestos. No reemplaza tus valores: te muestra en qué te alejas del razonamiento de un analista y por qué.</p>
+        <div id="out-experto"></div>
+      </div>
+      <div class="acciones"><button class="btn" data-ir="proyeccion">Ver la proyección →</button></div>
+    </section>
+
+    <!-- 4. PROYECCIÓN -->
+    <section class="vista" id="v-proyeccion">
+      <div class="cab-vista"><div><span class="eti">Paso 4 · Proyección de ingresos</span><h2>Ingresos 2027–2031 con inflación</h2>
+      <p>El simulador lleva el precio base de 2026 a precios corrientes con el factor de inflación acumulado y calcula los ingresos de cada año. También los expresa a precios constantes de 2026 para mostrar el crecimiento real.</p></div></div>
+      <div class="grid g4" id="kpis-proy"></div>
+      <div class="card">
+        <div class="acciones" style="justify-content:space-between"><h3 style="margin:0">Ingresos por año</h3>
+          <div class="subtabs" style="margin:0" role="tablist" id="modo-graf"><button data-m="ambos" aria-selected="true">Corrientes y constantes</button><button data-m="corr" aria-selected="false">Solo corrientes</button><button data-m="const" aria-selected="false">Solo constantes</button></div></div>
+        <div class="grafico" id="g-ingresos"></div>
+        <div class="leyenda"><span style="--c:var(--morado)">Ingresos a precios corrientes</span><span style="--c:var(--lima)">Ingresos a precios constantes (pesos de 2026)</span></div>
+      </div>
+      <div class="card"><h3>Tabla de proyección</h3><div class="tabla-scroll"><table id="tabla-proy"></table></div>
+        <details id="det-formulas" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:var(--morado)">Ver fórmulas usadas</summary>
+        <div class="formula" style="margin-top:10px">Factor acumulado año n  F(n) = (1 + i₁)(1 + i₂)…(1 + iₙ)      → con inflación constante: (1 + i)ⁿ
+Precio corriente año n   Pₙ = Pₙ₋₁ × (1 + iₙ) × (1 + ajuste realₙ)      (P₀ = precio base 2026)
+Unidades totales         Uₙ = Clientesₙ × Unidades por clienteₙ
+Ingresos corrientes      Iₙ = Uₙ × Pₙ
+Ingresos constantes      Iₙ ÷ F(n)        (pesos de 2026)</div></details>
+      </div>
+      <div class="grid g2">
+        <div class="card borde-mag">
+          <h3>Análisis de sensibilidad</h3>
+          <label class="campo">Variación de clientes: ±<output id="out-sens">20</output> %<input type="range" id="in-sens" min="5" max="50" step="5" style="width:100%"></label>
+          <div class="tabla-scroll"><table id="tabla-sens"></table></div>
+        </div>
+        <div class="card borde-teal">
+          <h3>Precio relativo vs. inflación</h3>
+          <p style="font-size:.88rem;color:var(--suave)">Si subes el precio más que la inflación, el aumento real <strong>no</strong> es la resta de las dos tasas (Vélez Pareja, 2001, p. 121).</p>
+          <div class="grid g2" style="gap:12px">
+            <label class="campo">Aumento nominal del precio (%)<input type="number" id="pr-nom" value="8" step="0.1"></label>
+            <label class="campo">Inflación del año (%)<input type="number" id="pr-inf" value="4.5" step="0.1"></label>
+          </div>
+          <div id="out-relativo" role="status"></div>
+        </div>
+      </div>
+      <div class="acciones"><button class="btn" data-ir="embudo">Diseñar el embudo →</button></div>
+    </section>
+
+    <!-- 5. EMBUDO -->
+    <section class="vista" id="v-embudo">
+      <div class="cab-vista"><div><span class="eti">Paso 5 · Estrategia de mercadeo</span><h2>Embudo de ventas por año</h2>
+      <p>Cada estrategia que elijas tiene un <strong>efecto</strong> (atrae visitantes, sube una tasa de conversión o la retención) y un <strong>costo</strong>. El embudo se calcula hacia atrás desde tus clientes proyectados y te dice si el mercadeo es rentable.</p></div></div>
+      <div class="anios" role="tablist" id="anios-embudo"></div>
+      <div class="grid g2">
+        <div>
+          <div class="card">
+            <h3>Tasas resultantes <span id="emb-anio"></span></h3>
+            <p style="font-size:.85rem;color:var(--suave)">Sin estrategias, el embudo parte de tasas base bajas. Las estrategias de conversión y fidelización las suben (hasta el máximo de referencia).</p>
+            <div id="tasas-emb"></div>
+            <div id="alertas-tasas"></div>
+            <button class="btn sec peq" id="btn-copiar-anio">Copiar este año al siguiente</button>
+          </div>
+          <div id="etapas"></div>
+        </div>
+        <div>
+          <div class="pegajoso">
+            <div class="card">
+              <h3>Embudo visual</h3>
+              <div class="grafico" id="g-embudo"></div>
+              <div id="resumen-embudo"></div>
+            </div>
+            <div class="card borde-mag">
+              <h3>¿Es rentable conseguir estos clientes?</h3>
+              <div id="rentab-emb"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card"><h3>Embudo y rentabilidad de los 5 años</h3><div class="tabla-scroll"><table id="tabla-embudo"></table></div></div>
+      <div class="acciones"><button class="btn" data-ir="evento">Ir a la prueba de estrés →</button></div>
+    </section>
+
+    <!-- 6. EVENTO -->
+    <section class="vista" id="v-evento">
+      <div class="cab-vista"><div><span class="eti">Paso 6 · Prueba de estrés</span><h2>Noticia de última hora: el entorno cambió</h2>
+      <p>Una proyección no es un documento fijo: se revisa cuando cambian las variables del entorno. Analiza el evento, compara las tres respuestas posibles y defiende tu decisión.</p></div></div>
+      <div class="card evento-noticia">
+        <span class="eti">Boletín económico · enero de 2029</span>
+        <h3 style="font-size:1.3rem">La inflación de 2029 sube al 7 % y un competidor baja su precio un 10 %</h3>
+        <p id="txt-evento">Un fenómeno climático encarece los alimentos y los insumos: el Banco de la República revisa su expectativa de inflación para 2029 al 7 %. Al mismo tiempo, tu competidor más grande baja su precio real un 10 % para ganar participación. Si no haces nada, perderás cerca del 10 % de tus clientes de 2029 a 2031.</p>
+      </div>
+      <div class="grid g3" id="opciones-evento"></div>
+      <div class="card"><h3>Comparación de escenarios</h3><div class="tabla-scroll"><table id="tabla-evento"></table></div>
+        <p style="font-size:.82rem;color:var(--suave);margin-top:8px">«Margen después del costo extra» = (precio − costo de la unidad) × unidades de los 5 años − costo extra de la respuesta. Ojo: si bajas el precio, el costo del café, el tueste y el empaque no baja, así que cada unidad deja menos margen.</p></div>
+      <div class="card borde-mag">
+        <label class="campo">Justifica tu decisión (mínimo 120 caracteres): ¿qué respuesta eliges, qué sacrificas y por qué es la mejor para tu negocio?<textarea data-path="w.evento.just" rows="4" id="in-just"></textarea></label>
+        <p style="font-size:.8rem;color:var(--suave)" id="cont-just"></p>
+      </div>
+      <div class="acciones"><button class="btn" data-ir="informe">Ver mi informe →</button></div>
+    </section>
+
+    <!-- 7. INFORME -->
+    <section class="vista" id="v-informe">
+      <div class="cab-vista"><div><span class="eti">Paso 7 · Informe y validación</span><h2>Informe de proyección y estrategia</h2>
+      <p>Revisa la validación de coherencia, escribe tu conclusión y descarga el informe en PDF (con la opción «Guardar como PDF» de tu navegador) o los datos en CSV.</p></div>
+      <div class="acciones no-print"><button class="btn" id="btn-imprimir">Descargar informe (PDF)</button><button class="btn sec" id="btn-csv-proy">Descargar proyección (CSV)</button><button class="btn sec" id="btn-json">Guardar avance (.json)</button><label class="btn sec" style="cursor:pointer">Abrir avance<input type="file" id="in-json" accept=".json" class="sr"></label></div></div>
+      <div class="card borde-lima" id="inf-cabecera"></div>
+      <div class="grid g2">
+        <div class="card"><h3>Validación de coherencia</h3><div class="barra-prog" style="margin-bottom:6px"><div id="prog-val"></div></div><p id="prog-txt" style="font-size:.85rem;color:var(--suave)"></p><ul class="lista-checks" id="lista-val"></ul></div>
+        <div class="card"><h3>Rúbrica de autoevaluación</h3><div class="tabla-scroll"><table id="tabla-rubrica"></table></div></div>
+      </div>
+      <div class="card"><h3>Supuestos y fuentes</h3><div id="inf-supuestos"></div></div>
+      <div class="card"><h3>Proyección de ingresos</h3><div id="inf-proy"></div></div>
+      <div class="card"><h3>Estrategia de mercadeo y rentabilidad por año</h3><div id="inf-embudo"></div></div>
+      <div class="card"><h3>Prueba de estrés</h3><div id="inf-evento"></div></div>
+      <div class="card borde-mag"><h3>Conclusión</h3>
+        <label class="campo">¿Por qué tu proyección es creíble y cómo la sostiene tu embudo? (mínimo 300 caracteres)<textarea data-path="w.conclusion" rows="6" id="in-conclusion"></textarea></label>
+        <p style="font-size:.8rem;color:var(--suave)" id="cont-conclusion"></p></div>
+      <div class="acciones no-print"><button class="btn" data-ir="certificado">Obtener mi certificado →</button></div>
+    </section>
+
+    <!-- 8. CERTIFICADO -->
+    <section class="vista" id="v-certificado">
+      <div class="cab-vista"><div><span class="eti">Paso 8 · Cierre</span><h2>Certificado de participación</h2>
+      <p>El certificado se habilita cuando completas la fase 1 (caso guiado). Si además completas la fase 2 con tu propia oportunidad, el certificado lo menciona.</p></div></div>
+      <div class="card" id="cert-requisitos"></div>
+      <div id="cert-wrap"></div>
+      <div class="acciones no-print" id="cert-acciones" style="justify-content:center;margin-top:18px"><button class="btn" id="btn-cert-pdf">Descargar certificado (PDF)</button><button class="btn sec" id="btn-cert-png">Descargar certificado (imagen PNG)</button></div>
+    </section>
+  </main>
+
+  <footer><div class="in">
+    <strong style="color:#fff">Lecturas de la Temática 2</strong>
+    <ol>
+      <li>Crehana. (s. f.). <em>¿Cómo hacer una proyección de ingresos para tu empresa?</em> Crehana Blog. <a href="https://www.crehana.com/blog/negocios/hacer-proyeccion-ingresos/" target="_blank" rel="noopener">Enlace</a></li>
+      <li>Redacción Emprendedores. (2020, 16 de julio). <em>¿Cómo calculas en tu plan de negocio cuánto podrías vender?</em> Emprendedores. <a href="https://emprendedores.es/gestion/como-calcular-cuanto-vas-a-vender/" target="_blank" rel="noopener">Enlace</a></li>
+      <li>Banco de la República. (2026, 30 de noviembre). <em>La Junta Directiva del Banco de la República reitera la meta de inflación del 3 %</em>. <a href="https://www.banrep.gov.co/es/noticias/junta-directiva/meta-inflacion-2027" target="_blank" rel="noopener">Enlace</a></li>
+      <li>Meza Orozco, J. de J. (2009, 3 de abril). <em>Evaluación financiera de proyectos, proyecciones a precios corrientes y constantes</em>. Gestiopolis. <a href="https://www.gestiopolis.com/evaluacion-financiera-proyectos-proyeccion-precios-corrientes-constantes/" target="_blank" rel="noopener">Enlace</a></li>
+      <li>Vélez Pareja, I. (2001). Evaluación de proyectos en inflación. <em>Cuadernos de Administración, 14</em>(23), 107–129. <a href="https://revistas.javeriana.edu.co/index.php/cuadernos_admon/article/download/5564/4369" target="_blank" rel="noopener">Enlace</a></li>
+      <li>Amorosi, F. (2026, 1 de diciembre). <em>Embudo de ventas: qué es, etapas y cómo crear el tuyo, con ejemplo</em>. Hotmart. <a href="https://hotmart.com/es/blog/embudo-de-ventas" target="_blank" rel="noopener">Enlace</a></li>
+    </ol>
+    <p style="margin-top:12px">Caso y dataset ficticios con fines académicos. Costos y efectos de las estrategias son valores de referencia del caso. Fundación Universitaria Konrad Lorenz · Tecnología en desarrollo de software · Emprendimiento.</p>
+  </div></footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="lecciones">{"caso": {"titulo": "¿Qué es una proyección de ingresos?", "concepto": "<p>Una <strong>proyección de ingresos<\/strong> estima cuánto dinero recibirá el negocio por sus ventas en un periodo futuro. No es adivinar: es un cálculo que parte de <strong>premisas<\/strong> (supuestos) que puedes explicar y comprobar.<\/p><p>Antes de calcular debes decidir dos cosas (Crehana, secciones 3 y 4):<\/p><ol><li><strong>El tiempo de proyección.<\/strong> Para un plan de negocio lo usual es 5 años; aquí proyectarás de 2027 a 2031.<\/li><li><strong>Las premisas.<\/strong> Son las condiciones que das por ciertas: cuántos clientes tendrás, cuánto compra cada uno, a qué precio vendes y cuánto subirán los precios.<\/li><\/ol><p>La fórmula base es sencilla (Crehana, sección 6):<\/p><div class='formula'>Ingresos = Número de unidades vendidas × Precio unitario\nUnidades  = Clientes × Unidades que compra cada cliente<\/div>", "ejemplo": "<p><strong>Ejemplo de Crehana:<\/strong> una tienda vende 100 teléfonos a 250 USD cada uno.<\/p><div class='formula'>Ingresos = 100 × 250 USD = 25.000 USD<\/div><p><strong>Aplicado al caso:<\/strong> si Tostadero Altamira tiene 200 clientes y cada uno compra 15 bolsas al año a $42.000:<\/p><div class='formula'>Unidades = 200 × 15 = 3.000 bolsas\nIngresos = 3.000 × $42.000 = $126.000.000<\/div><p>La cifra final depende por completo de tres números. Si uno de ellos no tiene sustento, toda la proyección pierde credibilidad: eso le pasó al equipo del caso con el fondo.<\/p>", "tareas": [{"t": "Lee «El negocio» y «El reto» del caso.", "chk": "vista:caso", "m": "caso"}, {"t": "Describe tu oportunidad: nombre, producto, unidad de venta y ciudad.", "chk": "prop:negocio", "m": "propia"}, {"t": "Escribe tu cliente ideal y tu propuesta de valor.", "chk": "prop:cliente", "m": "propia"}, {"t": "Responde las preguntas de comprensión de este paso.", "chk": "quiz:caso"}], "evita": ["Escribir una meta de ventas («venderemos 1.000 bolsas al mes») sin decir de dónde sale.", "Mezclar unidades: si proyectas bolsas de 340 g, el precio también debe ser por bolsa de 340 g.", "Proyectar solo el primer año: el fondo necesita ver cómo crece el negocio en 5 años."], "lectura": [{"r": "Crehana (s. f.). ¿Cómo hacer una proyección de ingresos para tu empresa?", "s": "Secciones 3, 4 y 6", "u": "https://www.crehana.com/blog/negocios/hacer-proyeccion-ingresos/"}], "quiz": [{"id": "q1", "q": "Una tienda vende 100 teléfonos a 250 USD cada uno. ¿Cuáles son sus ingresos por ventas?", "ops": ["2.500 USD", "25.000 USD", "350 USD", "250.000 USD"], "ok": 1, "fb": "Ingresos = unidades × precio = 100 × 250 = 25.000 USD."}, {"id": "q2", "q": "¿Qué es una premisa de proyección?", "ops": ["El resultado final de los ingresos", "Un supuesto que se da por cierto y se puede justificar, como el número de clientes o el precio", "La meta de ventas que el equipo desea alcanzar", "El nombre del producto"], "ok": 1, "fb": "Las premisas son los supuestos de partida. Una buena premisa se puede explicar y comprobar con datos."}]}, "dataset": {"titulo": "¿Cuánto podrías vender? Dimensionar el mercado", "concepto": "<p>Emprendedores (2020) propone estimar las ventas en <strong>tres pasos<\/strong>:<\/p><ol><li><strong>Mercado potencial:<\/strong> cuántos clientes podría tener tu negocio. Una forma práctica es partir de lo que ya venden los competidores: su facturación y su precio medio dicen cuántas unidades venden.<\/li><li><strong>Hábitos de consumo:<\/strong> cuánto y con qué frecuencia compran esos clientes, y por qué. Aquí sirve la encuesta.<\/li><li><strong>Cuota de mercado:<\/strong> qué parte de ese mercado puedes conquistar de forma realista. Sé pesimista: es mejor una cuota baja que puedas defender.<\/li><\/ol><p>En este paso no inventas cifras: <strong>las calculas con el dataset<\/strong> y luego las llevas a tus supuestos.<\/p>", "ejemplo": "<p class='nota'>Este ejemplo usa los datos originales del caso. <strong>Tu dataset es único<\/strong>: repite el cálculo con los números de tu tabla.<\/p><p><strong>Paso 1. Unidades de un competidor (Café Montaña Alta):<\/strong><\/p><div class='formula'>Facturación total        $4.800.000.000\n× % línea café en bolsa  × 55 %  = $2.640.000.000\n× % ventas en Bogotá     × 70 %  = $1.848.000.000\n÷ Precio medio           ÷ $39.000\n= 47.385 bolsas al año<\/div><p>Sumando los 4 competidores obtienes ≈ 118.000 bolsas al año: ese es el mercado que ya existe.<\/p><p><strong>Paso 2. Hábito de consumo:<\/strong> si en la encuesta los consumidores compran ≈ 1,28 bolsas al mes → 1,28 × 12 ≈ 15,4 bolsas al año.<\/p><div class='formula'>Clientes del mercado = 118.000 ÷ 15,4 ≈ 7.700 clientes<\/div><p><strong>Paso 3. Cuota:<\/strong> si en 2027 logras el 3 % de esos clientes → 7.700 × 3 % ≈ 231 clientes.<\/p>", "tareas": [{"t": "Revisa en «Competidores» cómo se calculan las bolsas al año de cada uno.", "chk": "vista:dataset", "m": "caso"}, {"t": "Abre la encuesta y aplica al menos un filtro para comparar segmentos.", "chk": "track:filtro", "m": "caso"}, {"t": "Lleva al menos un dato de la encuesta a tus supuestos con los botones verdes.", "chk": "track:usoDato", "m": "caso"}, {"t": "Abre «Mercado, costos e inflación» y compara los dos métodos de dimensionamiento.", "chk": "track:macro", "m": "caso"}, {"t": "Registra al menos 2 competidores con facturación, porcentajes y precio.", "chk": "prop:comp", "m": "propia"}, {"t": "Completa tu investigación de consumo con su fuente y el margen bruto.", "chk": "prop:inv", "m": "propia"}, {"t": "Responde las preguntas de comprensión de este paso.", "chk": "quiz:dataset"}], "evita": ["Tomar la facturación total del competidor como si todo fuera el producto con el que compites y se vendiera en tu zona.", "Usar el promedio de toda la encuesta cuando tu cliente es un segmento concreto (por ejemplo, estratos 5 y 6).", "Suponer que te quedarás con una gran parte del mercado desde el primer año."], "lectura": [{"r": "Redacción Emprendedores (2020). ¿Cómo calculas en tu plan de negocio cuánto podrías vender?", "s": "Los tres pasos y el ejemplo del competidor", "u": "https://emprendedores.es/gestion/como-calcular-cuanto-vas-a-vender/"}], "quiz": [{"id": "q3", "q": "Origen Sierra factura $2.600 millones; el 60 % es café en bolsa y el 80 % de eso se vende en Bogotá. Su precio medio es $44.000. ¿Cuántas bolsas vende al año en Bogotá?", "ops": ["59.091", "35.455", "28.364", "2.836"], "ok": 2, "fb": "2.600.000.000 × 60 % × 80 % = 1.248.000.000; ÷ 44.000 = 28.364 bolsas. Las otras opciones olvidan aplicar uno o ambos porcentajes."}, {"id": "q4", "q": "Un consumidor compra 1,5 bolsas al mes. ¿Cuántas bolsas compra al año?", "ops": ["15", "18", "1,5", "12"], "ok": 1, "fb": "1,5 × 12 meses = 18 bolsas al año. Ese es el dato de «unidades por cliente»."}, {"id": "q5", "q": "¿Cuál es el orden de los tres pasos de Emprendedores para estimar las ventas?", "ops": ["Precio, publicidad y ventas", "Cuota de mercado, mercado potencial y hábitos", "Mercado potencial, hábitos de consumo y cuota de mercado", "Hábitos, precio e inflación"], "ok": 2, "fb": "Primero el tamaño del mercado, luego cómo consume y por último la parte que puedes conquistar."}]}, "supuestos": {"titulo": "Supuestos verificables", "concepto": "<p>Un <strong>supuesto verificable<\/strong> tiene tres partes: <strong>un valor<\/strong>, <strong>una fuente<\/strong> y <strong>un razonamiento<\/strong> que los une. Cualquier persona que lea tu proyección debería poder repetir el cálculo y llegar al mismo número.<\/p><p>Vas a definir cuatro supuestos para cada año:<\/p><ul><li><strong>Clientes:<\/strong> sale del mercado y de tu cuota (paso anterior). Puedes subir la cuota poco a poco cada año.<\/li><li><strong>Unidades por cliente:<\/strong> sale de los hábitos de consumo de la encuesta.<\/li><li><strong>Precio unitario (pesos de 2026):<\/strong> se ubica frente a la competencia y a lo que los clientes están dispuestos a pagar.<\/li><li><strong>Inflación:<\/strong> es una variable del entorno (Crehana, sección 12). Usa la expectativa del Banco de la República: menor al 5 % en 2027 y 3 % desde 2028.<\/li><\/ul><p>El <strong>semáforo<\/strong> revisa cada supuesto contra el dataset. Tu objetivo es dejar los cuatro en verde. Cuando completes tus valores, compáralos con los del experto.<\/p>", "ejemplo": "<table><thead><tr><th>Supuesto débil<\/th><th>Supuesto verificable<\/th><\/tr><\/thead><tbody><tr><td>«Tendremos 1.000 clientes porque el café gusta mucho.»<\/td><td>«Mercado de ≈ 7.700 clientes (118.000 bolsas de 4 competidores ÷ 15,4 bolsas por cliente). Cuota del 3 % en 2027 = 231 clientes; la cuota sube 0,8 puntos por año.»<\/td><\/tr><tr><td>«Cada cliente comprará mucho.»<\/td><td>«Encuesta (n = 46 consumidores): 1,28 bolsas al mes × 12 = 15,4 bolsas al año.»<\/td><\/tr><tr><td>«El precio será $60.000 porque es premium.»<\/td><td>«$42.000: dentro del rango de la competencia ($36.000–$44.000) y por debajo del precio máximo promedio de la encuesta ($42.800).»<\/td><\/tr><tr><td>«La inflación será del 10 %.»<\/td><td>«Banco de la República (30 nov. 2026): 4,5 % en 2027 (menor al 5 %) y 3 % desde 2028.»<\/td><\/tr><\/tbody><\/table><p style='font-size:.85rem;color:var(--suave)'>Las cifras son ilustrativas: las tuyas salen de tu dataset.<\/p>", "tareas": [{"t": "Define el precio base y el margen bruto por unidad.", "chk": "sup:precio"}, {"t": "Completa los clientes de los 5 años (puedes usar el asistente de cuota).", "chk": "sup:clientes"}, {"t": "Completa las unidades por cliente de los 5 años.", "chk": "sup:unidades"}, {"t": "Escribe la fuente y el razonamiento de los 4 supuestos.", "chk": "sup:fuentes"}, {"t": "Lleva los 4 semáforos a verde.", "chk": "sup:verde"}, {"t": "Compara tus supuestos con los del experto.", "chk": "track:experto", "m": "caso"}, {"t": "Responde las preguntas de comprensión de este paso.", "chk": "quiz:supuestos"}], "evita": ["Hacer crecer los clientes más del 60 % cada año sin una estrategia que lo explique.", "Poner un precio fuera del rango de la competencia sin justificar tu posicionamiento.", "Escribir «fuente: internet» o dejar la fuente vacía.", "Copiar los valores del experto: tu dataset es distinto y tu razonamiento es lo que se evalúa."], "lectura": [{"r": "Crehana (s. f.)", "s": "Sección 4 (premisas) y sección 12 (variables del entorno)", "u": "https://www.crehana.com/blog/negocios/hacer-proyeccion-ingresos/"}, {"r": "Banco de la República (2026, 30 de noviembre). Meta de inflación del 3 %", "s": "Expectativa para 2027 y 2028", "u": "https://www.banrep.gov.co/es/noticias/junta-directiva/meta-inflacion-2027"}], "quiz": [{"id": "q6", "q": "¿Cuál de estos supuestos es verificable?", "ops": ["Venderemos mucho porque el producto es excelente", "Tendremos 231 clientes en 2027: 3 % de un mercado de 7.700 clientes calculado con la facturación de 4 competidores", "Creceremos al 100 % cada año", "El precio será el que el cliente quiera pagar"], "ok": 1, "fb": "Es el único que da un valor, la fuente (competidores) y el razonamiento (cuota del 3 %). Cualquiera puede repetir el cálculo."}, {"id": "q7", "q": "Según el Banco de la República, ¿qué inflación conviene suponer para 2028?", "ops": ["10 %", "Alrededor del 3 % (meta)", "0 %", "Más del 5 %"], "ok": 1, "fb": "El Banco de la República espera que la inflación converja a la meta del 3 % en 2028; en 2027 la espera por debajo del 5 %."}]}, "proyeccion": {"titulo": "Precios corrientes y precios constantes", "concepto": "<p>Con inflación, el mismo producto cuesta más pesos cada año. Por eso hay dos formas de presentar una proyección (Meza Orozco, 2009):<\/p><ul><li><strong>Precios corrientes (nominales):<\/strong> el precio sube cada año con la inflación. Son los pesos que realmente recibirá el negocio. Se calculan con el factor <strong>(1 + i)ⁿ<\/strong>.<\/li><li><strong>Precios constantes (reales):<\/strong> todo se expresa en pesos de un año base (aquí 2026). Quitan el efecto de la inflación y muestran si el negocio crece de verdad.<\/li><\/ul><p>Vélez Pareja (2001, pp. 107–108) recomienda evaluar a <strong>precios corrientes<\/strong>, porque las deudas, los impuestos y los pagos ocurren en pesos corrientes. Los constantes sirven para comparar el crecimiento real.<\/p><p>Las tasas se relacionan así (Vélez Pareja, pp. 117–118):<\/p><div class='formula'>(1 + tasa nominal) = (1 + tasa real) × (1 + inflación)<\/div><p>Por eso, si subes el precio más que la inflación (<strong>precio relativo<\/strong>), el aumento real no es la resta de las tasas sino (1 + aumento) ÷ (1 + inflación) − 1 (Vélez Pareja, p. 121).<\/p>", "ejemplo": "<p><strong>Ejemplo de Meza Orozco:<\/strong> ingresos de $10.000.000 con inflación del 10 % anual.<\/p><div class='formula'>Año 1: $10.000.000\nAño 2: $10.000.000 × 1,10   = $11.000.000\nAño 3: $10.000.000 × 1,10²  = $12.100.000<\/div><p><strong>Aplicado al caso:<\/strong> precio base 2026 de $42.000, inflación de 4,5 % en 2027 y 3 % en 2028.<\/p><div class='formula'>2027: $42.000 × 1,045           = $43.890  (corriente)\n2028: $43.890 × 1,03            = $45.207  (corriente)\nFactor 2028: 1,045 × 1,03       = 1,07635\nPrecio constante 2028: 45.207 ÷ 1,07635 = $42.000<\/div><p>El precio constante sigue en $42.000: el cliente no paga «más» en términos reales, solo en pesos.<\/p>", "tareas": [{"t": "Abre «Ver fórmulas usadas» y comprueba un año de la tabla con la calculadora.", "chk": "track:formulas"}, {"t": "Cambia la vista del gráfico entre corrientes y constantes y compara.", "chk": "track:graf"}, {"t": "Mueve el control de sensibilidad y observa el escenario pesimista.", "chk": "track:sens"}, {"t": "Prueba la calculadora de precio relativo con otros valores.", "chk": "track:relativo"}, {"t": "Responde las preguntas de comprensión de este paso.", "chk": "quiz:proyeccion"}], "evita": ["Sumar o restar tasas: 8 % − 4,5 % no es el aumento real.", "Presentar solo precios constantes al fondo: los pagos reales ocurren en pesos corrientes.", "Mostrar solo el escenario base: el fondo quiere saber qué pasa si consigues menos clientes."], "lectura": [{"r": "Meza Orozco (2009). Proyecciones a precios corrientes y constantes", "s": "Introducción, «Precios corrientes», «Precios reales o constantes» y «Precios relativos»", "u": "https://www.gestiopolis.com/evaluacion-financiera-proyectos-proyeccion-precios-corrientes-constantes/"}, {"r": "Vélez Pareja (2001). Evaluación de proyectos en inflación", "s": "Páginas 107–108, 117–118, 121 y 122–123", "u": "https://revistas.javeriana.edu.co/index.php/cuadernos_admon/article/download/5564/4369"}], "quiz": [{"id": "q8", "q": "Unos ingresos de $10.000.000 crecen solo por inflación del 10 % anual. ¿Cuánto serán dos años después?", "ops": ["$12.000.000", "$12.100.000", "$11.000.000", "$20.000.000"], "ok": 1, "fb": "10.000.000 × (1,10)² = 12.100.000. La inflación se compone: no es 10 % + 10 % = 20 %."}, {"id": "q9", "q": "Subes el precio 8 % en un año con inflación del 4,5 %. ¿Cuál es el aumento real del precio?", "ops": ["3,50 %", "12,5 %", "3,35 %", "8 %"], "ok": 2, "fb": "(1,08 ÷ 1,045) − 1 = 3,35 %. Restar (8 − 4,5 = 3,5 %) es el error común que señala Vélez Pareja."}, {"id": "q10", "q": "¿Para qué sirven los ingresos a precios constantes?", "ops": ["Para saber cuántos pesos entrarán a caja", "Para ver el crecimiento real del negocio sin el efecto de la inflación", "Para calcular los impuestos", "No sirven para nada"], "ok": 1, "fb": "Los constantes quitan la inflación y muestran si el negocio crece de verdad. La caja se mide en pesos corrientes."}]}, "embudo": {"titulo": "El embudo de ventas y el costo de conseguir clientes", "concepto": "<p>El <strong>embudo de ventas<\/strong> muestra el camino de una persona desde el primer contacto con tu marca hasta la compra (Hotmart, 2026). Se llama embudo porque en cada etapa quedan menos personas:<\/p><ul><li><strong>Parte superior (atracción, TOFU):<\/strong> la persona te conoce. Objetivo: atraer visitantes con contenido útil, alianzas o pauta.<\/li><li><strong>Parte media (conversión, MOFU):<\/strong> te deja sus datos y se vuelve <em>prospecto<\/em>. Objetivo: educar y generar confianza.<\/li><li><strong>Parte inferior (conversión, BOFU):<\/strong> decide la compra. Objetivo: quitar barreras (muestras, cupones, envío).<\/li><li><strong>Fidelización:<\/strong> el cliente vuelve a comprar. Un cliente retenido es un cliente que no tienes que volver a atraer.<\/li><\/ul><p>En el simulador cada estrategia <strong>tiene efecto y costo<\/strong>. Con eso aparecen dos indicadores clave:<\/p><div class='formula'>CAC (costo de adquisición) = (costo de atracción + costo de conversión) ÷ clientes nuevos\nLTV (valor del cliente)     = margen bruto anual por cliente ÷ (1 − retención)\nRegla práctica: LTV ÷ CAC ≥ 3 → conseguir clientes es rentable<\/div><p>Si el LTV es menor que el CAC, cada cliente nuevo te hace perder dinero, aunque el embudo «cuadre».<\/p>", "ejemplo": "<p>Para 2028 proyectaste <strong>200 clientes<\/strong>. En 2027 tuviste 200 y retienes el 40 %:<\/p><div class='formula'>Retenidos       = 200 × 40 %          = 80\nClientes nuevos = 200 − 80            = 120\nProspectos      = 120 ÷ 10 % (P→C)    = 1.200\nVisitantes      = 1.200 ÷ 3 % (V→P)   = 40.000  (≈ 3.333 al mes)<\/div><p><strong>¿Es rentable?<\/strong> Supón que atraer y convertir esos 120 clientes cuesta $24.000.000:<\/p><div class='formula'>CAC = 24.000.000 ÷ 120          = $200.000 por cliente\nMargen anual = 15 bolsas × $45.207 × 45 % ≈ $305.000\nLTV = 305.000 ÷ (1 − 0,40)        ≈ $508.000\nLTV ÷ CAC = 508.000 ÷ 200.000     ≈ 2,5  → mejorable<\/div><p>Para subirlo puedes <strong>retener más<\/strong> (sube el LTV y baja los nuevos que necesitas) o <strong>convertir mejor<\/strong> (necesitas menos visitantes pagados, baja el CAC).<\/p>", "tareas": [{"t": "Elige estrategias de conversión y fidelización hasta que las tasas estén dentro del rango de referencia en los 5 años.", "chk": "emb:tasas"}, {"t": "Cubre los visitantes requeridos de cada año (sin déficit de atracción).", "chk": "emb:deficit"}, {"t": "Logra una relación LTV ÷ CAC de al menos 1 en todos los años (ideal: 3 o más).", "chk": "emb:ltv"}, {"t": "Escribe una meta medible para cada etapa de cada año.", "chk": "emb:metas"}, {"t": "Responde las preguntas de comprensión de este paso.", "chk": "quiz:embudo"}], "evita": ["Llenar el embudo solo con pauta pagada: cada visitante pagado sube el CAC.", "Elegir estrategias de una etapa equivocada (un cupón no atrae visitantes: convierte).", "Repetir las mismas estrategias 5 años aunque los clientes se multipliquen.", "Ignorar la fidelización: sin retención, cada año empiezas de cero.", "Metas vagas como «crecer en redes»; una meta medible tiene número y plazo."], "lectura": [{"r": "Amorosi, F. (2026). Embudo de ventas: qué es, etapas y cómo crear el tuyo, con ejemplo. Hotmart", "s": "Lectura completa: etapas, 8 pasos, ejemplo y métricas", "u": "https://hotmart.com/es/blog/embudo-de-ventas"}], "quiz": [{"id": "q11", "q": "El «cupón de bienvenida a cambio del correo» pertenece principalmente a la etapa de…", "ops": ["Atracción", "Conversión", "Fidelización", "Ninguna"], "ok": 1, "fb": "Convierte a un visitante en prospecto (deja su correo) y lo impulsa a la primera compra."}, {"id": "q12", "q": "Necesitas 120 clientes nuevos. Tu tasa prospecto → cliente es 10 % y visitante → prospecto es 3 %. ¿Cuántos visitantes necesitas?", "ops": ["4.000", "12.000", "40.000", "360"], "ok": 2, "fb": "120 ÷ 10 % = 1.200 prospectos; 1.200 ÷ 3 % = 40.000 visitantes."}, {"id": "q13", "q": "¿Por qué subir la retención reduce los visitantes que necesitas?", "ops": ["Porque baja el precio", "Porque los clientes retenidos no hay que volver a atraerlos, así que necesitas menos clientes nuevos", "Porque aumenta la inflación", "No los reduce"], "ok": 1, "fb": "Clientes nuevos = clientes proyectados − retenidos. Más retenidos significa menos nuevos, menos prospectos y menos visitantes."}, {"id": "q15", "q": "Gastas $20.000.000 en atraer y convertir 100 clientes nuevos. Cada cliente te deja un LTV de $500.000. ¿Es rentable?", "ops": ["No: el CAC es $2.000.000", "Sí: el CAC es $200.000 y LTV ÷ CAC = 2,5, aunque es mejorable", "Sí: el CAC es $20.000", "No se puede saber"], "ok": 1, "fb": "CAC = 20.000.000 ÷ 100 = $200.000. LTV ÷ CAC = 500.000 ÷ 200.000 = 2,5: cada cliente deja más de lo que cuesta, pero lo ideal es 3 o más."}]}, "evento": {"titulo": "Revisar la proyección cuando cambia el entorno", "concepto": "<p>Crehana (sección 12) insiste en analizar las <strong>variables del entorno<\/strong>: inflación, tasas de interés, desempleo o la reacción de la competencia. Cuando una de ellas cambia, la proyección se revisa.<\/p><p>En este paso vives un <strong>choque<\/strong>: la inflación sube y un competidor baja precios. Tienes tres respuestas posibles y ninguna es gratis:<\/p><ul><li><strong>Mantener el precio:<\/strong> conservas tu margen por unidad, pero pierdes clientes.<\/li><li><strong>Igualar el precio:<\/strong> conservas los clientes, pero cada unidad deja menos dinero real (precio relativo más bajo, Vélez Pareja p. 121).<\/li><li><strong>Diferenciarte y fidelizar:<\/strong> inviertes más en mercadeo para perder menos clientes sin bajar el precio.<\/li><\/ul><p>La decisión correcta depende de tu margen, tu retención y tu posicionamiento. Compara el <strong>margen después del costo extra<\/strong>, no solo los ingresos.<\/p>", "ejemplo": "<p>Así cambia el precio corriente cuando la inflación de 2029 sube al 7 %:<\/p><div class='formula'>Precio corriente 2028          = $45.207\nPlan (inflación 3 %):  45.207 × 1,03 = $46.563\nEvento (inflación 7 %): 45.207 × 1,07 = $48.371<\/div><p>Si además igualas al competidor con un precio real 10 % menor:<\/p><div class='formula'>48.371 × (1 − 10 %) = $43.534 en 2029<\/div><p>Vendes en pesos más que en 2028, pero en términos reales tu precio cayó. Por eso los ingresos corrientes pueden subir mientras el negocio pierde poder de compra.<\/p>", "tareas": [{"t": "Lee la noticia y compara las tres respuestas en la tabla.", "chk": "vista:evento"}, {"t": "Elige una respuesta.", "chk": "ev:resp"}, {"t": "Justifica tu decisión con lo que sacrificas y por qué (mínimo 120 caracteres).", "chk": "ev:just"}, {"t": "Responde la pregunta de comprensión de este paso.", "chk": "quiz:evento"}], "evita": ["Elegir solo por los ingresos más altos sin mirar el margen ni el costo extra.", "Bajar el precio sin calcular cuánto cae tu precio real.", "Justificar con «me parece mejor» sin cifras de la tabla."], "lectura": [{"r": "Crehana (s. f.)", "s": "Sección 12: analiza las variables de tu entorno", "u": "https://www.crehana.com/blog/negocios/hacer-proyeccion-ingresos/"}, {"r": "Vélez Pareja (2001)", "s": "Página 121: ajuste de precios relativos frente a la inflación", "u": "https://revistas.javeriana.edu.co/index.php/cuadernos_admon/article/download/5564/4369"}], "quiz": [{"id": "q14", "q": "Tu precio corriente en 2028 es $45.207. Si la inflación de 2029 es 7 % y no haces ajuste real, ¿cuál es el precio corriente de 2029?", "ops": ["$46.563", "$48.371", "$52.000", "$45.207"], "ok": 1, "fb": "45.207 × 1,07 = 48.371. Con la inflación del plan (3 %) habría sido 46.563."}]}, "informe": {"titulo": "Cómo argumentar tu proyección", "concepto": "<p>El informe es lo que verá el fondo. Debe demostrar que <strong>los números y la estrategia cuentan la misma historia<\/strong>.<\/p><p>Una buena conclusión responde seis preguntas:<\/p><ol><li><strong>Mercado:<\/strong> ¿de qué tamaño es y cómo lo calculaste?<\/li><li><strong>Supuestos:<\/strong> ¿por qué tus clientes, unidades y precio son creíbles?<\/li><li><strong>Proyección:<\/strong> ¿cuánto crecen los ingresos en pesos corrientes y cuánto en términos reales?<\/li><li><strong>Embudo:<\/strong> ¿cuántos visitantes necesitas, qué estrategias lo hacen posible y cuánto cuestan?<\/li><li><strong>Rentabilidad:<\/strong> ¿cuál es tu relación LTV ÷ CAC?<\/li><li><strong>Riesgo:<\/strong> ¿qué pasa en el escenario pesimista y cómo respondiste al evento?<\/li><\/ol>", "ejemplo": "<p><em>«El mercado observado en Bogotá es de ≈ 118.000 bolsas al año (4 competidores), equivalente a ≈ 7.700 clientes. Con una cuota inicial del 2,5 % proyectamos 192 clientes en 2027 que compran 15,4 bolsas al año a $42.000 (pesos de 2026). Los ingresos pasan de $130 millones en 2027 a $444 millones en 2031 a precios corrientes. Para lograrlo necesitamos ≈ 50.000 visitantes en 2027: 30.000 llegan con Reels y el resto con pauta. El kit de degustación y el cupón suben la conversión al 11 %, y la suscripción sostiene una retención del 38 %. El CAC es de ≈ $180.000 y el LTV de ≈ $490.000 (LTV ÷ CAC = 2,7): para llegar a 3 reforzamos la fidelización desde 2028. Ante el choque de 2029 elegimos diferenciarnos…»<\/em><\/p><p style='font-size:.85rem;color:var(--suave)'>Cifras ilustrativas: escribe con las tuyas.<\/p>", "tareas": [{"t": "Revisa la validación de coherencia y corrige lo que esté en rojo.", "chk": "inf:sinrojo"}, {"t": "Escribe tu conclusión con las seis partes (mínimo 300 caracteres).", "chk": "inf:conc"}, {"t": "Descarga tu informe en PDF.", "chk": "track:pdf"}], "evita": ["Repetir la tabla en palabras sin explicar por qué los números son creíbles.", "Olvidar el riesgo: una proyección sin escenario pesimista parece ingenua.", "Copiar el ejemplo de conclusión: tus cifras deben ser las tuyas."], "lectura": [{"r": "Crehana (s. f.)", "s": "Sección 13: consejos para la proyección", "u": "https://www.crehana.com/blog/negocios/hacer-proyeccion-ingresos/"}], "quiz": []}}</script>
+<script>
+(function(){
+'use strict';
+/* =========================================================
+   Utilidades
+   ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const COP = new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+const NUM = new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+const DEC = new Intl.NumberFormat('es-CO',{maximumFractionDigits:2});
+const money = v => isFinite(v) ? COP.format(Math.round(v)) : '—';
+const num = v => isFinite(v) ? NUM.format(Math.round(v)) : '—';
+const dec = v => isFinite(v) ? DEC.format(v) : '—';
+const pct = (v,d=1) => isFinite(v) ? (v).toLocaleString('es-CO',{maximumFractionDigits:d,minimumFractionDigits:d})+' %' : '—';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const n0 = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+const mill = v => { if(!isFinite(v)) return '—'; const a=Math.abs(v); if(a>=1e9) return '$'+(v/1e9).toLocaleString('es-CO',{maximumFractionDigits:2})+' mil M'; if(a>=1e6) return '$'+(v/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M'; return money(v); };
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('ver'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('ver'),2600); }
+function descargar(nombre, contenido, tipo){ const b=new Blob([contenido],{type:tipo}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+function csv(filas){ return '﻿'+filas.map(f=>f.map(c=>{ const s=String(c??''); return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }).join(';')).join('\r\n'); }
+function hash(s){ let h=2166136261; for(const ch of String(s)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+function rng(seed){ let s=seed|0; return ()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const normal = s => String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ');
+
+/* =========================================================
+   Datos de referencia del caso
+   ========================================================= */
+const ANIOS = [2027,2028,2029,2030,2031];
+const COMP_ORIG = [
+  {nombre:'Café Montaña Alta', fact:4800, linea:55, bog:70, precio:39000},
+  {nombre:'Origen Sierra',     fact:2600, linea:60, bog:80, precio:44000},
+  {nombre:'La Tostadora del Barrio', fact:1500, linea:45, bog:90, precio:36000},
+  {nombre:'Grano Vivo Café',   fact:3200, linea:50, bog:65, precio:41000}
+];
+const BENCH = [
+  {k:'v2l', m:'Visitante → prospecto', min:1.5, tip:3, max:6, base:1.5, d:'Visitantes que dejan sus datos, se suscriben o escriben por WhatsApp.'},
+  {k:'l2c', m:'Prospecto → cliente', min:4, tip:10, max:20, base:4, d:'Prospectos que hacen su primera compra.'},
+  {k:'ret', m:'Retención anual', min:25, tip:45, max:65, base:20, d:'Clientes de un año que vuelven a comprar el año siguiente.'}
+];
+const BMAP = Object.fromEntries(BENCH.map(b=>[b.k,b]));
+const HIST = [
+  ['Trimestre','Visitantes web y redes','Prospectos','Clientes nuevos','Clientes que recompran'],
+  ['T1 2025', 38200, 1150, 118, 410],['T2 2025', 41500, 1290, 131, 455],['T3 2025', 39800, 1210, 120, 470],['T4 2025', 52600, 1720, 189, 505]
+];
+const PAUTA_CPV = 1100;
+/* Biblioteca de estrategias: efecto y costo de referencia */
+const ESTRATEGIAS = {
+  atr:[
+    {id:'a1', t:'Videos cortos en Reels y TikTok', ej:'métodos de preparación de café', cap:30000, fijo:7200000},
+    {id:'a2', t:'Blog y SEO', ej:'«cómo preparar café de especialidad»', cap:12000, crece:0.5, fijo:6000000},
+    {id:'a3', t:'Pauta digital segmentada (Meta Ads)', ej:'anuncios a intereses de café en Bogotá', paga:true},
+    {id:'a4', t:'Microinfluenciadores del sector', ej:'reseñas con creadores de gastronomía', cap:20000, fijo:9000000},
+    {id:'a5', t:'Alianzas B2B y demostraciones', ej:'catas en coworkings y oficinas', cap:4000, fijo:3500000},
+    {id:'a6', t:'Ferias y eventos', ej:'ferias de cafés especiales', cap:6000, fijo:8000000},
+    {id:'a7', t:'Perfil de Google Business', ej:'búsquedas locales del punto en Chapinero', cap:5000, fijo:500000}
+  ],
+  conv:[
+    {id:'c1', t:'Muestra o prueba gratuita', ej:'kit de degustación de 3 orígenes', l2c:3, porNuevo:9000},
+    {id:'c2', t:'Cupón de bienvenida a cambio del contacto', ej:'10 % en la primera compra', v2l:0.8, l2c:1, porNuevo:4200},
+    {id:'c3', t:'Secuencia de correos de bienvenida', ej:'5 correos que educan y llevan a la compra', l2c:1.5, fijo:1800000},
+    {id:'c4', t:'Atención y catálogo por WhatsApp Business', ej:'respuesta rápida y pago con enlace', l2c:1.5, fijo:2400000},
+    {id:'c5', t:'Reseñas y prueba social', ej:'calificaciones visibles en la tienda', v2l:0.5, l2c:1, fijo:600000},
+    {id:'c6', t:'Envío gratis desde un monto mínimo', ej:'reduce el abandono del carrito', l2c:2, porNuevo:7000},
+    {id:'c7', t:'Demostración en vivo con oferta', ej:'cata virtual con compra en la sesión', v2l:0.7, l2c:1.5, fijo:3000000}
+  ],
+  fid:[
+    {id:'f1', t:'Suscripción con descuento', ej:'1 o 2 bolsas al mes con 8 % de descuento', ret:12, porCliente:40000},
+    {id:'f2', t:'Programa de puntos', ej:'canjea puntos por bolsas o accesorios', ret:5, porCliente:15000},
+    {id:'f3', t:'Programa de referidos con bono', ej:'el cliente recomienda y ambos ganan', ret:4, porCliente:8000},
+    {id:'f4', t:'Comunidad o club de clientes', ej:'club de catadores con eventos', ret:5, fijo:4000000},
+    {id:'f5', t:'Ediciones limitadas para clientes', ej:'microlotes con acceso anticipado', ret:4, fijo:2500000},
+    {id:'f6', t:'Correos posventa y recordatorio de recompra', ej:'aviso cuando la bolsa está por acabarse', ret:6, fijo:1200000},
+    {id:'f7', t:'Encuesta NPS y gestión de quejas', ej:'mide satisfacción y corrige a tiempo', ret:3, fijo:800000}
+  ]
+};
+const EST = Object.fromEntries(Object.values(ESTRATEGIAS).flat().map(s=>[s.id,s]));
+const ETAPAS = [
+  {k:'atr', n:'Atracción', c:'var(--teal)', q:'¿Cómo vas a conseguir los visitantes que necesitas? Cada estrategia aporta una capacidad de visitantes al año; la pauta cubre el faltante pagando por visitante.'},
+  {k:'conv', n:'Conversión', c:'var(--morado)', q:'¿Cómo conviertes visitantes en prospectos y prospectos en clientes? Cada estrategia sube una tasa.'},
+  {k:'fid', n:'Fidelización', c:'var(--magenta)', q:'¿Cómo logras que los clientes vuelvan a comprar? Cada estrategia sube la retención.'}
+];
+function efectoTxt(s){
+  const p=[]; if(s.paga) p.push(`cubre el faltante · ${money(PAUTA_CPV)} por visitante`);
+  if(s.cap) p.push(`+${num(s.cap)} visitantes/año${s.crece?' (crece cada año)':''}`);
+  if(s.v2l) p.push(`+${dec(s.v2l)} pp V→P`); if(s.l2c) p.push(`+${dec(s.l2c)} pp P→C`); if(s.ret) p.push(`+${dec(s.ret)} pp retención`);
+  if(s.fijo) p.push(`${mill(s.fijo)}/año`); if(s.porNuevo) p.push(`${money(s.porNuevo)} por cliente nuevo`); if(s.porCliente) p.push(`${money(s.porCliente)} por cliente`);
+  return p.join(' · ');
+}
+
+/* Datos únicos por estudiante: competidores y encuesta varían con una semilla */
+let SEED=1, COMP_BASE=clone(COMP_ORIG), ENCUESTA=[], ENC_TOTAL={};
+function prepararDatos(seed){
+  SEED=seed; const r=rng(seed);
+  const var_ = (v,p)=> v*(1+(r()*2-1)*p);
+  COMP_BASE = COMP_ORIG.map(c=>({nombre:c.nombre, fact:Math.round(var_(c.fact,0.15)/10)*10, linea:Math.round(var_(c.linea,0.08)), bog:Math.min(95,Math.round(var_(c.bog,0.08))), precio:Math.round(var_(c.precio,0.07)/500)*500}));
+  ENCUESTA = generarEncuesta(seed); ENC_TOTAL = encStats(ENCUESTA);
+}
+function generarEncuesta(seed){
+  const r = rng(seed ^ 0x5bd1e995);
+  const pick = (arr, w) => { let x=r()*w.reduce((a,b)=>a+b,0); for(let i=0;i<arr.length;i++){ x-=w[i]; if(x<=0) return arr[i]; } return arr[arr.length-1]; };
+  const loc = {3:['Kennedy','Engativá','Suba','Fontibón','Puente Aranda'],4:['Teusaquillo','Suba','Fontibón','Engativá'],5:['Usaquén','Chapinero','Teusaquillo','Suba'],6:['Chapinero','Usaquén']};
+  const pCons = {3:.18,4:.30,5:.44,6:.56}, pBase={3:34000,4:40000,5:47000,6:55000};
+  const out=[];
+  for(let i=1;i<=120;i++){
+    const est = pick([3,4,5,6],[35,30,20,15]); const edad = 18+Math.floor(r()*48);
+    const consume = r() < pCons[est] + (edad<45?0.05:-0.04);
+    const bolsas = consume ? pick([0.5,1,1.5,2,3],[22,38,18,15,7]) + (est===6&&r()<.3?0.5:0) : 0;
+    let precio = pBase[est] + Math.round((r()-0.5)*16)*1000 - (consume?0:9000); precio = Math.max(18000, Math.round(precio/1000)*1000);
+    const canal = consume ? pick(['Instagram','Recomendación','Google','Tienda física','TikTok'],[32,25,15,18,10]) : pick(['Instagram','Recomendación','Google','Tienda física','TikTok'],[25,20,15,30,10]);
+    const susc = r() < (consume ? .48 : .12);
+    out.push({id:'E'+String(i).padStart(3,'0'), edad, estrato:est, localidad:loc[est][Math.floor(r()*loc[est].length)], consume:consume?'Sí':'No', bolsas, precio, canal, susc:susc?'Sí':'No'});
+  }
+  return out;
+}
+function encStats(arr){
+  const cons = arr.filter(x=>x.consume==='Sí');
+  const avg = a => a.length? a.reduce((s,v)=>s+v,0)/a.length : NaN;
+  const med = a => { if(!a.length) return NaN; const b=[...a].sort((x,y)=>x-y); const m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; };
+  return {n:arr.length, nc:cons.length, pctCons: arr.length? cons.length/arr.length*100 : NaN, bolsasMes: avg(cons.map(x=>x.bolsas)), precioProm: avg(cons.map(x=>x.precio)), precioMed: med(cons.map(x=>x.precio)), pctSusc: cons.length? cons.filter(x=>x.susc==='Sí').length/cons.length*100 : NaN, cons};
+}
+
+/* =========================================================
+   Estado: dos espacios de trabajo (caso guiado y mi oportunidad)
+   ========================================================= */
+const KEY = 'simIngresosKL_v3';
+const nulos = () => ANIOS.map(()=>null);
+const WS_INICIAL = modo => ({
+  comp: modo==='caso' ? clone(COMP_BASE) : [{nombre:'',fact:null,linea:100,bog:100,precio:null},{nombre:'',fact:null,linea:100,bog:100,precio:null}],
+  mercado:{hogares: modo==='caso'?1450000:null, pctCons:null},
+  inv:{n:null,pctCons:null,unidMes:null,precioMax:null,fuente:''},
+  negocio:{nombre:'',producto:'',unidad:'',ciudad:'',cliente:'',propuesta:''},
+  sup:{precioBase:null, margen: modo==='caso'?45:null, clientes:nulos(), unidades:nulos(), ajuste:[0,0,0,0,0], inflacion:[4.5,3,3,3,3], fuentes:{clientes:'',unidades:'',precio:'',inflacion:''}},
+  funnel: ANIOS.map(()=>({estr:{atr:[],conv:[],fid:[]}, propia:{atr:'',conv:'',fid:''}, propiaCosto:{atr:0,conv:0,fid:0}, meta:{atr:'',conv:'',fid:''}})),
+  anioEmb:0, sens:20, modoGraf:'ambos', conclusion:'', evento:{resp:null, just:''}
+});
+const ESTADO_INICIAL = () => ({student:null, modo:'caso', vista:'caso', ds:'comp', W:{}, track:{}, quiz:{}, lecTab:{}, lecAbierta:{}, visitadas:['caso'], certFecha:null});
+let S = cargar();
+function cargar(){ try{ const j=JSON.parse(localStorage.getItem(KEY)); if(j && j.W) return Object.assign(ESTADO_INICIAL(), j); }catch(e){} return ESTADO_INICIAL(); }
+function guardar(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+const W = () => S.W[S.modo];
+const esCaso = () => S.modo==='caso';
+function enModo(m, fn){ const p=S.modo; S.modo=m; try{ return fn(); } finally{ S.modo=p; } }
+function raiz(path){ return path.startsWith('w.') ? [W(), path.slice(2)] : [S, path]; }
+function setPath(path, val){ const [r,p]=raiz(path); const k=p.split('.'); let o=r; for(let i=0;i<k.length-1;i++) o=o[k[i]]; o[k[k.length-1]]=val; }
+function getPath(path){ const [r,p]=raiz(path); return p.split('.').reduce((o,k)=>o==null?o:o[k], r); }
+function valor(path){ const v=getPath(path); return v==null?'':v; }
+/* Etiquetas según la fase */
+const L = () => esCaso() ? {u:'bolsas', u1:'bolsa', prod:'bolsa de 340 g', zona:'Bogotá', linea:'línea café en bolsa', neg:'Tostadero Altamira'}
+  : {u:'unidades', u1:(W().negocio.unidad||'unidad'), prod:(W().negocio.unidad||W().negocio.producto||'unidad'), zona:(W().negocio.ciudad||'tu zona'), linea:'línea del producto', neg:(W().negocio.nombre||'Mi oportunidad')};
+
+/* =========================================================
+   Cálculos
+   ========================================================= */
+function compCalc(){
+  const filas = W().comp.map(c=>{ const ingLinea = n0(c.fact)*1e6*n0(c.linea)/100*n0(c.bog)/100; const unid = n0(c.precio)>0 ? ingLinea/n0(c.precio) : 0; return {...c, ingLinea, unid}; });
+  const totUnid = filas.reduce((a,f)=>a+f.unid,0), totIng = filas.reduce((a,f)=>a+f.ingLinea,0);
+  const precios = filas.map(f=>n0(f.precio)).filter(p=>p>0);
+  return {filas, totUnid, totIng, precioProm: totUnid? totIng/totUnid : NaN, pMin: precios.length?Math.min(...precios):NaN, pMax: precios.length?Math.max(...precios):NaN};
+}
+function unidPorClienteRef(){ return esCaso() ? ENC_TOTAL.bolsasMes*12 : n0(W().inv.unidMes)*12; }
+function pctConsRef(){ return esCaso() ? ENC_TOTAL.pctCons : n0(W().inv.pctCons); }
+function clientesMercado(){ const u = n0(W().sup.unidades[0]) || unidPorClienteRef(); const t=compCalc().totUnid; return u>0 && t>0 ? t/u : NaN; }
+
+function proyeccion(o={}){
+  const sp=W().sup, P0=n0(sp.precioBase); let F=1, P=P0;
+  return ANIOS.map((a,i)=>{
+    const inf=(o.inf&&o.inf[i]!=null?o.inf[i]:n0(sp.inflacion[i]))/100, aj=(o.aj&&o.aj[i]!=null?o.aj[i]:n0(sp.ajuste[i]))/100;
+    F*=(1+inf); P=P*(1+inf)*(1+aj);
+    const cl=Math.round(n0(sp.clientes[i])*(o.cli&&o.cli[i]!=null?o.cli[i]:1)), u=n0(sp.unidades[i]), U=cl*u, I=U*P;
+    return {anio:a, inf:inf*100, aj:aj*100, F, P, Pc:P/F, cl, u, U, I, Ic:I/F};
+  });
+}
+function tasas(f){
+  const t={v2l:BMAP.v2l.base, l2c:BMAP.l2c.base, ret:BMAP.ret.base}, det={v2l:[],l2c:[],ret:[]};
+  [...f.estr.conv, ...f.estr.fid].forEach(id=>{ const s=EST[id]; if(!s) return; ['v2l','l2c','ret'].forEach(k=>{ if(s[k]){ t[k]+=s[k]; det[k].push(`${s.t} +${dec(s[k])}`); } }); });
+  const tope={v2l:BMAP.v2l.max, l2c:BMAP.l2c.max, ret:BMAP.ret.max}; const top={};
+  Object.keys(t).forEach(k=>{ top[k]=t[k]>tope[k]; t[k]=Math.min(t[k],tope[k]); });
+  return {...t, det, top};
+}
+function embudo(pr=proyeccion()){
+  const m=n0(W().sup.margen)/100;
+  return pr.map((p,i)=>{
+    const f=W().funnel[i], t=tasas(f), prev=i?pr[i-1].cl:0;
+    let ret=Math.round(prev*t.ret/100); const excede=ret>p.cl; if(excede) ret=p.cl;
+    const nuevos=Math.max(0,p.cl-ret), leads=Math.ceil(nuevos/(t.l2c/100)), visit=Math.ceil(leads/(t.v2l/100));
+    let organica=0, fijoAtr=0, paga=false;
+    f.estr.atr.forEach(id=>{ const s=EST[id]; if(!s) return; if(s.paga) paga=true; else { organica+=Math.round(s.cap*(1+(s.crece||0)*i)); fijoAtr+=s.fijo; } });
+    const pagados = paga? Math.max(0,visit-organica) : 0, deficit = paga? 0 : Math.max(0,visit-organica);
+    const cAtr = fijoAtr + pagados*PAUTA_CPV + n0(f.propiaCosto.atr);
+    let cConv=n0(f.propiaCosto.conv); f.estr.conv.forEach(id=>{ const s=EST[id]; if(s) cConv+=(s.fijo||0)+(s.porNuevo||0)*nuevos; });
+    let cFid=n0(f.propiaCosto.fid); f.estr.fid.forEach(id=>{ const s=EST[id]; if(s) cFid+=(s.fijo||0)+(s.porCliente||0)*p.cl; });
+    const total=cAtr+cConv+cFid, cac = nuevos? (cAtr+cConv)/nuevos : NaN;
+    const margenCli = p.u*p.P*m, ltv = margenCli/(1-t.ret/100), ratio = cac>0 ? ltv/cac : NaN;
+    return {anio:p.anio, cl:p.cl, ret, nuevos, leads, visit, excede, I:p.I, t, organica, pagados, deficit, cAtr, cConv, cFid, total, cac, ltv, margenCli, ratio, contrib:p.I*m-total, pctMk: p.I? total/p.I*100 : NaN, f};
+  });
+}
+
+/* Prueba de estrés */
+const RESPUESTAS = [
+  {k:'A', t:'Mantener el precio', d:'No cambias el precio real. Conservas el margen por unidad, pero pierdes el 10 % de los clientes de 2029 a 2031.', o:{cli:[null,null,0.9,0.9,0.9]}, extra:0},
+  {k:'B', t:'Igualar al competidor', d:'Bajas tu precio real un 10 % en 2029 y lo mantienes. Conservas los clientes, pero cada unidad deja menos dinero.', o:{aj:[null,null,-10,null,null]}, extra:0},
+  {k:'C', t:'Diferenciarte y fidelizar', d:'Mantienes el precio y refuerzas la fidelización (club, ediciones limitadas): pierdes solo el 4 % de los clientes, pero gastas $6 millones extra al año de 2029 a 2031.', o:{cli:[null,null,0.96,0.96,0.96]}, extra:18000000}
+];
+function escenarioEvento(r){
+  const base = r ? {...r.o} : {}; const inf=[null,null,7,null,null];
+  const pr = proyeccion(r ? {...base, inf} : {});
+  const m=n0(W().sup.margen)/100, tot=pr.reduce((a,p)=>a+p.I,0), totC=pr.reduce((a,p)=>a+p.Ic,0), extra=r?r.extra:0;
+  /* El costo de cada unidad no baja cuando bajas el precio: se calcula con el precio sin rebaja */
+  const sinRebaja = proyeccion(r ? {...base, aj:null, inf} : {});
+  const margenBruto = pr.reduce((a,p,i)=>a + p.U*(p.P - (1-m)*sinRebaja[i].P), 0);
+  return {pr, tot, totC, i31:pr[4].I, extra, margen: margenBruto-extra};
+}
+
+/* Semáforo de verificabilidad */
+const PALABRAS_FUENTE = /(dataset|encuesta|competid|emprendedores|crehana|banrep|banco de la rep|dane|gestiopolis|v[eé]lez|hotmart|http|cuota|mercado|registro|fuente|estudio|investigaci|entrevista|c[aá]mara de comercio)/i;
+function semaforos(){
+  const sp=W().sup, fu=sp.fuentes, cc=compCalc(), res={};
+  const fuenteOK = t => (t||'').trim().length>=25 && PALABRAS_FUENTE.test(t);
+  const mk = (bloque, faltan, msgs) => {
+    if(faltan) return {nivel:'bad', txt:'Faltan valores', det:'Completa todos los valores de este supuesto.'};
+    if(!(fu[bloque]||'').trim()) return {nivel:'bad', txt:'Sin fuente', det:'Escribe de dónde sale este supuesto.'};
+    if(msgs.length) return {nivel:'warn', txt:'Revisar valores', det:msgs.join(' ')};
+    if(!fuenteOK(fu[bloque])) return {nivel:'warn', txt:'Fuente débil', det:'Cita el dato concreto del dataset, tu investigación o la lectura (mínimo 25 caracteres).'};
+    return {nivel:'ok', txt:'Verificable', det:'Valor coherente con los datos y fuente citada.'};
+  };
+  { const v=sp.clientes.map(n0), falt=sp.clientes.some(x=>!(n0(x)>0)), m=[], cm=clientesMercado();
+    if(!falt){ if(isFinite(cm) && v[0] > cm*0.10) m.push(`El año 1 supera el 10 % del mercado estimado (${num(cm)} clientes).`);
+      for(let i=1;i<5;i++){ const g=v[i]/v[i-1]-1; if(g>0.6) m.push(`Crecimiento de ${pct(g*100,0)} en ${ANIOS[i]}: es muy alto.`); if(g<-0.3) m.push(`Caída fuerte en ${ANIOS[i]}.`); } }
+    res.clientes = mk('clientes', falt, m); }
+  { const v=sp.unidades.map(n0), falt=sp.unidades.some(x=>!(n0(x)>0)), ref=unidPorClienteRef(), m=[];
+    if(!falt && ref>0) v.forEach((u,i)=>{ if(u<ref*0.5||u>ref*1.6) m.push(`${ANIOS[i]}: ${dec(u)} ${L().u}/año está lejos de tu referencia de consumo (${dec(ref)}).`); });
+    res.unidades = mk('unidades', falt, m); }
+  { const p=n0(sp.precioBase), mg=n0(sp.margen), falt=!(p>0 && mg>0), m=[];
+    if(!falt){ if(isFinite(cc.pMin) && (p<cc.pMin*0.8||p>cc.pMax*1.3)) m.push(`El precio está fuera del rango de la competencia (${money(cc.pMin)} a ${money(cc.pMax)}).`);
+      if(mg<10||mg>85) m.push(`Un margen bruto de ${mg} % es poco común; revísalo.`);
+      sp.ajuste.forEach((a,i)=>{ if(n0(a)>5) m.push(`Ajuste real de ${a} % en ${ANIOS[i]}: difícil de sostener.`); }); }
+    res.precio = mk('precio', falt, m); }
+  { const v=sp.inflacion.map(n0), falt=sp.inflacion.some(x=>x==null||x===''), m=[];
+    if(!falt){ if(v[0]>=5) m.push('BanRep espera inflación menor al 5 % en 2027.'); v.slice(1).forEach((x,i)=>{ if(x<2||x>4) m.push(`${ANIOS[i+1]}: ${x} % se aleja de la meta del 3 % (±1 punto).`); }); }
+    res.inflacion = mk('inflacion', falt, m); }
+  return res;
+}
+function alertasTasas(e){
+  const a=[]; BENCH.forEach(b=>{ if(b.k==='ret' && e.anio===ANIOS[0]) return; const v=e.t[b.k]; if(v<b.min) a.push({nivel:'warn', t:`${b.m}: ${pct(v)} está por debajo del rango de referencia (${b.min}–${b.max} %). Agrega estrategias de ${b.k==='ret'?'fidelización':'conversión'}.`}); }); return a;
+}
+function validacion(){
+  const out=[], sm=semaforos(), emb=embudo();
+  const nom={clientes:'Clientes por año',unidades:'Unidades por cliente',precio:'Precio y margen',inflacion:'Inflación'};
+  Object.keys(sm).forEach(k=>out.push({nivel:sm[k].nivel, t:`Supuesto «${nom[k]}»: ${sm[k].txt}. ${sm[k].nivel!=='ok'?sm[k].det:''}`, grupo:'sup'}));
+  emb.forEach((e,i)=>{
+    const f=e.f;
+    ETAPAS.forEach(et=>{ const n=f.estr[et.k].length+(f.propia[et.k].trim()?1:0); if(!n) out.push({nivel:'bad', t:`${e.anio} · ${et.n}: no hay estrategias.`, grupo:'emb'}); });
+    const metas = ETAPAS.filter(et=>f.meta[et.k].trim().length>=10).length;
+    if(metas<3) out.push({nivel:'warn', t:`${e.anio}: faltan metas medibles en ${3-metas} etapa(s).`, grupo:'emb'});
+    alertasTasas(e).forEach(a=>out.push({nivel:a.nivel, t:`${e.anio} · ${a.t}`, grupo:'emb'}));
+    if(e.deficit>0) out.push({nivel:'bad', t:`${e.anio}: faltan ${num(e.deficit)} visitantes. Agrega estrategias de atracción o pauta.`, grupo:'emb'});
+    if(e.cl>0 && isFinite(e.ratio)){ if(e.ratio<1) out.push({nivel:'bad', t:`${e.anio}: LTV ÷ CAC = ${dec(e.ratio)}. Cada cliente nuevo cuesta más de lo que deja.`, grupo:'emb'}); else if(e.ratio<3) out.push({nivel:'warn', t:`${e.anio}: LTV ÷ CAC = ${dec(e.ratio)}. Rentable, pero por debajo de 3.`, grupo:'emb'}); }
+    if(e.cl>0 && e.contrib<0) out.push({nivel:'bad', t:`${e.anio}: el mercadeo (${mill(e.total)}) supera el margen bruto del año.`, grupo:'emb'});
+    if(e.excede) out.push({nivel:'warn', t:`${e.anio}: los clientes retenidos superan los proyectados; revisa la proyección.`, grupo:'emb'});
+  });
+  if(!out.filter(o=>o.grupo==='emb').length) out.push({nivel:'ok', t:'El embudo de los 5 años cubre los visitantes, tiene tasas en rango, metas y es rentable (LTV ÷ CAC ≥ 3).', grupo:'emb'});
+  const ev=W().evento, J=(ev.just||'').trim().length;
+  out.push({nivel: ev.resp && J>=120 ? 'ok' : (ev.resp||J ? 'warn':'bad'), t:`Prueba de estrés: ${ev.resp?'respuesta '+ev.resp+' elegida':'sin respuesta'}; justificación de ${J} de 120 caracteres.`, grupo:'evento'});
+  if(esCaso()){ const pq=puntajeQuiz(); out.push({nivel: pq.resp<pq.total?'bad':(pq.ok/pq.total>=0.6?'ok':'warn'), t:`Preguntas de comprensión: ${pq.resp} de ${pq.total} respondidas; ${pq.ok} correctas al primer intento.`, grupo:'quiz'}); }
+  const C=(W().conclusion||'').trim().length; out.push({nivel: C>=300?'ok':(C>0?'warn':'bad'), t:`Conclusión: ${C} de 300 caracteres mínimos.`, grupo:'con'});
+  return out;
+}
+
+/* =========================================================
+   Gráficos SVG
+   ========================================================= */
+function barrasAgrupadas(datos, series, alto=280){
+  const Wd=760, H=alto, m={l:70,r:10,t:16,b:36}; const iw=Wd-m.l-m.r, ih=H-m.t-m.b;
+  const max = Math.max(1, ...datos.flatMap(d=>series.map(s=>d[s.k]||0)))*1.1;
+  const paso=iw/datos.length, bw=Math.min(46,(paso*0.7)/series.length);
+  let g='';
+  for(let i=0;i<=4;i++){ const v=max*i/4, y=m.t+ih-ih*i/4; g+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${y}" y2="${y}" stroke="#E4DDEA"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#5E5468">${mill(v)}</text>`; }
+  datos.forEach((d,i)=>{ const cx=m.l+paso*i+paso/2, x0=cx-bw*series.length/2;
+    series.forEach((s,j)=>{ const v=d[s.k]||0, h=ih*v/max, x=x0+j*bw, y=m.t+ih-h; g+=`<rect x="${x+2}" y="${y}" width="${bw-4}" height="${h}" rx="4" fill="${s.c}"><title>${d.lab} · ${s.n}: ${money(v)}</title></rect>`; if(series.length===1||bw>30) g+=`<text x="${x+bw/2}" y="${y-5}" text-anchor="middle" font-size="10" fill="#2D0A44" font-weight="700">${mill(v)}</text>`; });
+    g+=`<text x="${cx}" y="${H-12}" text-anchor="middle" font-size="12" font-weight="700" fill="#2D0A44">${d.lab}</text>`; });
+  return `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Gráfico de barras de ingresos por año">${g}</svg>`;
+}
+function barrasH(items, fmt=v=>v, color='#541B6B'){
+  const Wd=520, fila=30, H=items.length*fila+10, max=Math.max(1,...items.map(i=>i.v));
+  let g=''; items.forEach((it,i)=>{ const y=i*fila+5, w=(Wd-190)*it.v/max; g+=`<text x="0" y="${y+18}" font-size="12" fill="#1E1427">${esc(it.l)}</text><rect x="120" y="${y+4}" width="${Math.max(2,w)}" height="20" rx="5" fill="${it.c||color}"/><text x="${126+w}" y="${y+19}" font-size="12" font-weight="700" fill="#2D0A44">${fmt(it.v)}</text>`; });
+  return `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Gráfico de barras horizontales">${g}</svg>`;
+}
+function svgEmbudo(e){
+  const Wd=520, H=330, cx=Wd/2;
+  const capas=[{l:'Visitantes', s:'Atracción', v:e.visit, c:'#137F73', w:480},{l:'Prospectos', s:'Conversión', v:e.leads, c:'#541B6B', w:380},{l:'Clientes nuevos', s:'Conversión', v:e.nuevos, c:'#7A2A8F', w:280},{l:'Clientes del año', s:'Fidelización', v:e.cl, c:'#C40D52', w:190}];
+  let g='', y=10; const h=62, gap=8;
+  capas.forEach((c,i)=>{ const nw = capas[i+1]? capas[i+1].w : c.w*0.78; const x1=cx-c.w/2, x2=cx+c.w/2, x3=cx+nw/2, x4=cx-nw/2;
+    g+=`<path d="M${x1},${y} L${x2},${y} L${x3},${y+h} L${x4},${y+h} Z" fill="${c.c}"/><text x="${cx}" y="${y+26}" text-anchor="middle" fill="#fff" font-size="19" font-weight="800">${num(c.v)}</text><text x="${cx}" y="${y+46}" text-anchor="middle" fill="#fff" font-size="12">${c.l} · ${c.s}</text>`; y+=h+gap; });
+  if(e.ret>0) g+=`<path d="M${cx+150},${y-30} C ${Wd-10},${y-30} ${Wd-10},${y-110} ${cx+150},${y-120}" fill="none" stroke="#CFD801" stroke-width="4" marker-end="url(#fl)"/><text x="${Wd-6}" y="${y-70}" text-anchor="end" font-size="11" font-weight="700" fill="#2D0A44">${num(e.ret)} retenidos</text>`;
+  return `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Embudo de ventas ${e.anio}: ${num(e.visit)} visitantes, ${num(e.leads)} prospectos, ${num(e.nuevos)} clientes nuevos, ${num(e.cl)} clientes"><defs><marker id="fl" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#CFD801"/></marker></defs>${g}</svg>`;
+}
+function barraCapacidad(e){
+  const tot=Math.max(e.visit, e.organica+e.pagados, 1), wo=Math.min(e.organica,e.visit)/tot*100, wp=e.pagados/tot*100, wd=e.deficit/tot*100;
+  return `<div class="cap-barra" role="img" aria-label="Visitantes requeridos ${num(e.visit)}; orgánicos ${num(Math.min(e.organica,e.visit))}; pagados ${num(e.pagados)}; déficit ${num(e.deficit)}"><span style="width:${wo}%;background:var(--teal)"></span><span style="width:${wp}%;background:var(--lima)"></span><span style="width:${wd}%;background:var(--magenta)"></span></div>
+   <div class="leyenda"><span style="--c:var(--teal)">Orgánicos ${num(Math.min(e.organica,e.visit))}</span><span style="--c:var(--lima)">Pauta ${num(e.pagados)}</span><span style="--c:var(--magenta)">Déficit ${num(e.deficit)}</span></div>`;
+}
+
+/* =========================================================
+   Navegación y fases
+   ========================================================= */
+const VISTAS=[['caso','Caso'],['dataset','Dataset'],['supuestos','Supuestos'],['proyeccion','Proyección'],['embudo','Embudo'],['evento','Prueba de estrés'],['informe','Informe'],['certificado','Certificado']];
+function renderNav(){
+  $('#nav-pasos').innerHTML = VISTAS.map(([k,t],i)=>`<button type="button" data-ir="${k}" ${S.vista===k?'aria-current="page"':''} class="${S.visitadas.includes(k)&&S.vista!==k?'hecho':''}"><span class="n">${i+1}</span>${k==='caso'&&!esCaso()?'Mi oportunidad':t}</button>`).join('');
+  const f2=fase2Abierta();
+  $$('.fases button').forEach(b=>{ b.setAttribute('aria-pressed', b.dataset.fase===S.modo); });
+  $('#btn-fase2').textContent = 'Fase 2 · Mi oportunidad' + (f2?'':' 🔒'); $('#btn-fase2').setAttribute('aria-disabled', !f2);
+  document.body.classList.toggle('modo-propia', !esCaso());
+}
+function ir(v){
+  S.vista=v; if(!S.visitadas.includes(v)) S.visitadas.push(v); guardar();
+  $$('section.vista').forEach(s=>s.classList.toggle('oculto', s.id!=='v-'+v));
+  renderNav(); window.scrollTo({top:0,behavior:'smooth'});
+  if(LEC[v]){ renderLeccion(v); renderQuiz(v); }
+  ({caso:renderCaso, dataset:renderDataset, supuestos:renderSupuestos, proyeccion:renderProyeccion, embudo:renderEmbudo, evento:renderEvento, informe:renderInforme, certificado:renderCertificado}[v]||(()=>{}))();
+}
+document.addEventListener('click', ev=>{ const b=ev.target.closest('[data-ir]'); if(b){ ev.preventDefault(); ir(b.dataset.ir); } });
+function fase2Abierta(){ return enModo('caso', ()=>requisitosCert().every(r=>r.ok)); }
+$$('.fases button').forEach(b=>b.addEventListener('click', ()=>{
+  const f=b.dataset.fase; if(f===S.modo) return;
+  if(f==='propia' && !fase2Abierta()){ toast('Completa la fase 1 (todos los requisitos del certificado) para desbloquear la fase 2'); return; }
+  S.modo=f; guardar(); toast(f==='propia'?'Fase 2: aplica el método a tu oportunidad':'Fase 1: caso guiado'); ir(f==='propia'?'caso':S.vista);
+}));
+
+/* Enlace genérico de inputs con data-path */
+document.addEventListener('input', ev=>{
+  const el=ev.target; if(!el.dataset || !el.dataset.path) return;
+  const val = el.type==='number' ? (el.value===''?null:parseFloat(el.value)) : el.value;
+  setPath(el.dataset.path, val); guardar();
+  if(S.vista==='supuestos') actualizarSupuestos();
+  if(S.vista==='dataset') actualizarDatasetDerivados();
+  if(S.vista==='embudo') actualizarEmbudo();
+  if(S.vista==='evento') actualizarEvento();
+  if(S.vista==='informe') actualizarConclusion();
+});
+function pintarInputs(scope){ $$('[data-path]', scope).forEach(el=>{ if(el===document.activeElement) return; el.value = valor(el.dataset.path); }); }
+
+/* =========================================================
+   Vista: Caso / Mi oportunidad
+   ========================================================= */
+function renderCaso(){
+  $('#eti-caso').textContent = esCaso()? 'Paso 1 · Estudio de caso' : 'Paso 1 · Mi oportunidad';
+  $('#tit-caso').textContent = esCaso()? 'Tostadero Altamira: café de especialidad en Bogotá' : (W().negocio.nombre || 'Describe tu oportunidad de negocio');
+  $('#sub-caso').textContent = esCaso()? 'Lee el caso. Las cifras son ficticias y se crearon con fines académicos, con órdenes de magnitud verosímiles. Tu dataset es único: sus números son distintos a los de tus compañeros.' : 'Fase 2: aplica todo lo que aprendiste con el café a tu propio emprendimiento. Las lecciones siguen disponibles en cada paso.';
+  pintarInputs($('#v-caso'));
+}
+
+/* =========================================================
+   Vista: Dataset
+   ========================================================= */
+function renderDataset(){
+  $('#tit-dataset').textContent = esCaso()? 'Trabaja sobre los datos' : 'Los datos de tu oportunidad';
+  $('#sub-dataset').textContent = esCaso()? 'Edita, filtra y descarga los datos. Los resultados que calcules aquí puedes llevarlos a tus supuestos con un clic; quedan registrados como fuente.' : 'Reúne la información de tu mercado con el mismo método del caso: competidores, consumo y margen.';
+  $('#sello-dataset').textContent = `Dataset único · código ${SEED.toString(36).toUpperCase().slice(0,6)}`;
+  $$('[data-inflacion]').forEach(c=>c.innerHTML = htmlInflacion());
+  $$('[data-bench]').forEach(c=>c.innerHTML = htmlBench());
+  if(esCaso()){
+    $$('#subtabs-ds button').forEach(b=>b.setAttribute('aria-selected', b.dataset.ds===S.ds));
+    $$('[data-dspanel]').forEach(p=>p.classList.toggle('oculto', p.dataset.dspanel!==S.ds));
+    renderComp('#tabla-comp', '#kpis-comp'); renderEnc(); renderHist();
+  } else renderComp('#tabla-comp-p', '#kpis-comp-p');
+  pintarInputs($('#v-dataset')); actualizarDatasetDerivados();
+}
+function actualizarDatasetDerivados(){
+  const pc = esCaso() ? (W().mercado.pctCons ?? ENC_TOTAL.pctCons) : n0(W().inv.pctCons); const cli = n0(W().mercado.hogares)*pc/100; const cm = clientesMercado();
+  const html = `<div class="grid g2" style="gap:12px"><div class="kpi teal"><div class="v">${num(cli)}</div><div class="l">clientes potenciales (de arriba hacia abajo: población × % que compra)</div></div><div class="kpi"><div class="v">${num(cm)}</div><div class="l">clientes que ya atiende la competencia (de abajo hacia arriba)</div></div></div>
+   <p class="nota">Compara los dos métodos. Si el mercado potencial es mucho mayor que los clientes que hoy atiende la competencia, hay espacio para crecer; tu cuota debería calcularse sobre la cifra más conservadora.</p>`;
+  const t = esCaso()? $('#out-topdown') : $('#out-topdown-p'); if(t) t.innerHTML=html;
+  if(!esCaso()) renderKpisComp('#kpis-comp-p');
+}
+$('#subtabs-ds').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; S.ds=b.dataset.ds; if(S.ds==='macro') track('macro'); guardar(); renderDataset(); });
+function renderComp(tabla, kpis){
+  const cc=compCalc(), l=L();
+  $(tabla).innerHTML = `<thead><tr><th>Competidor</th><th>Facturación total (millones COP)</th><th>% ${l.linea}</th><th>% ventas en ${esc(l.zona)}</th><th>Precio medio</th><th>Ingresos de la línea en la zona</th><th>${esCaso()?'Bolsas':'Unidades'} al año</th><th><span class="sr">Eliminar</span></th></tr></thead><tbody>`+
+    cc.filas.map((f,i)=>`<tr><td><input class="celda txt" data-comp="${i}" data-k="nombre" value="${esc(f.nombre)}" aria-label="Nombre del competidor ${i+1}" placeholder="Nombre"></td>`+
+      [['fact','Facturación'],['linea','% línea'],['bog','% zona'],['precio','Precio medio']].map(([k,a])=>`<td><input class="celda" type="number" data-comp="${i}" data-k="${k}" value="${f[k]??''}" aria-label="${a} del competidor ${i+1}"></td>`).join('')+
+      `<td>${money(f.ingLinea)}</td><td><strong>${num(f.unid)}</strong></td><td><button class="btn sec peq" data-delcomp="${i}" aria-label="Eliminar competidor ${i+1}">✕</button></td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>Total mercado observado</td><td></td><td></td><td></td><td>${money(cc.precioProm)} prom.</td><td>${money(cc.totIng)}</td><td>${num(cc.totUnid)}</td><td></td></tr></tfoot>`;
+  renderKpisComp(kpis);
+}
+function renderKpisComp(kpis){
+  const cc=compCalc(), u=n0(W().sup.unidades[0])||unidPorClienteRef();
+  $(kpis).innerHTML = `<div class="kpi"><div class="v">${num(cc.totUnid)}</div><div class="l">${L().u} al año que venden los competidores</div></div>
+    <div class="kpi teal"><div class="v">${num(clientesMercado())}</div><div class="l">clientes del mercado (${L().u} ÷ ${dec(u)} por cliente al año)</div></div>
+    <div class="kpi mag"><div class="v">${money(cc.pMin)} – ${money(cc.pMax)}</div><div class="l">rango de precios de la competencia</div></div>`;
+}
+$('#v-dataset').addEventListener('change', e=>{ const el=e.target; if(el.dataset.comp==null) return; const i=+el.dataset.comp, k=el.dataset.k; W().comp[i][k]= k==='nombre'? el.value : (el.value===''?null:n0(el.value)); track('compEdit'); guardar(); renderDataset(); });
+$('#v-dataset').addEventListener('click', e=>{
+  const b=e.target.closest('[data-delcomp]'); if(b){ if(W().comp.length<=1){ toast('Debe quedar al menos un competidor'); return; } W().comp.splice(+b.dataset.delcomp,1); guardar(); renderDataset(); return; }
+  if(e.target.closest('[data-addcomp]')){ W().comp.push(esCaso()?{nombre:'Nuevo competidor',fact:1000,linea:50,bog:80,precio:40000}:{nombre:'',fact:null,linea:100,bog:100,precio:null}); guardar(); renderDataset(); }
+});
+$('#btn-reset-comp').addEventListener('click', ()=>{ W().comp=clone(COMP_BASE); guardar(); renderDataset(); toast('Datos de competidores restaurados'); });
+
+const CANALES=['Instagram','Recomendación','Google','Tienda física','TikTok'];
+$('#f-canal').innerHTML += CANALES.map(c=>`<option>${c}</option>`).join('');
+['#f-estrato','#f-canal','#f-consume','#f-edad'].forEach(s=>$(s).addEventListener('change', ()=>{ track('filtro'); renderEnc(); }));
+function encFiltro(){ const e=$('#f-estrato').value, c=$('#f-canal').value, k=$('#f-consume').value, ed=$('#f-edad').value;
+  return ENCUESTA.filter(x => (!e||String(x.estrato)===e) && (!c||x.canal===c) && (!k||x.consume===k) && (!ed||(x.edad>=+ed.split('-')[0] && x.edad<=+ed.split('-')[1]))); }
+function descFiltro(){ const p=[]; const e=$('#f-estrato').value,c=$('#f-canal').value,k=$('#f-consume').value,ed=$('#f-edad').value; if(e)p.push('estrato '+e); if(c)p.push('canal '+c); if(k)p.push('consume: '+k); if(ed)p.push('edad '+ed); return p.length?p.join(', '):'sin filtro'; }
+function renderEnc(){
+  const arr=encFiltro(), st=encStats(arr);
+  $('#kpis-enc').innerHTML = `<div class="kpi"><div class="v">${st.n}</div><div class="l">respuestas con el filtro</div></div>
+   <div class="kpi teal"><div class="v">${pct(st.pctCons)}</div><div class="l">consume café de especialidad</div></div>
+   <div class="kpi mag"><div class="v">${dec(st.bolsasMes)} <small style="font-size:.9rem">bolsas/mes</small></div><div class="l">= ${dec(st.bolsasMes*12)} bolsas al año por cliente</div></div>
+   <div class="kpi lima"><div class="v">${money(st.precioProm)}</div><div class="l">precio máximo promedio (mediana ${money(st.precioMed)}) · ${pct(st.pctSusc,0)} se suscribiría</div></div>`;
+  const cnt=CANALES.map(c=>({l:c, v:st.cons.filter(x=>x.canal===c).length}));
+  $('#g-canal').innerHTML = st.nc? barrasH(cnt.sort((a,b)=>b.v-a.v), v=>v+' ('+pct(v/st.nc*100,0)+')', '#137F73') : '<p class="nota">No hay consumidores con este filtro.</p>';
+  const rangos=[[0,34999,'< $35.000'],[35000,39999,'$35.000–39.999'],[40000,44999,'$40.000–44.999'],[45000,49999,'$45.000–49.999'],[50000,1e9,'≥ $50.000']];
+  $('#g-precio').innerHTML = st.nc? barrasH(rangos.map(r=>({l:r[2], v:st.cons.filter(x=>x.precio>=r[0]&&x.precio<=r[1]).length})), v=>v, '#C40D52') : '';
+  $('#tabla-enc').innerHTML = `<thead><tr><th>ID</th><th>Edad</th><th>Estrato</th><th>Localidad</th><th>Consume especialidad</th><th>Bolsas al mes</th><th>Precio máx. 340 g</th><th>Canal de descubrimiento</th><th>Se suscribiría</th></tr></thead><tbody>`+
+    arr.map(x=>`<tr><td>${x.id}</td><td>${x.edad}</td><td>${x.estrato}</td><td>${x.localidad}</td><td>${x.consume}</td><td>${dec(x.bolsas)}</td><td>${money(x.precio)}</td><td>${x.canal}</td><td>${x.susc}</td></tr>`).join('')+'</tbody>';
+}
+function msgUsar(t){ const m=$('#msg-usar'); m.innerHTML=t; m.classList.remove('oculto'); }
+$('#usar-unidades').addEventListener('click', ()=>{ const st=encStats(encFiltro()); if(!st.nc){ toast('No hay consumidores con ese filtro'); return; } const u=Math.round(st.bolsasMes*12*10)/10;
+  W().sup.unidades=ANIOS.map(()=>u); W().sup.fuentes.unidades=`Encuesta de consumo del dataset (n=${st.nc} consumidores, ${descFiltro()}): promedio ${dec(st.bolsasMes)} bolsas/mes × 12 = ${dec(u)} bolsas al año por cliente.`; track('usoDato'); guardar();
+  msgUsar(`Listo: <strong>${dec(u)} bolsas al año por cliente</strong> quedó en los 5 años de tus supuestos, con su fuente. Puedes ajustarlo año por año.`); });
+$('#usar-consumo').addEventListener('click', ()=>{ const st=encStats(encFiltro()); W().mercado.pctCons=Math.round(st.pctCons*10)/10; track('usoDato'); guardar(); pintarInputs($('#v-dataset')); actualizarDatasetDerivados();
+  msgUsar(`Listo: <strong>${pct(st.pctCons)}</strong> de hogares consumidores quedó en «Mercado, costos e inflación» (n=${st.n}, ${descFiltro()}).`); });
+$('#usar-precio').addEventListener('click', ()=>{ const st=encStats(encFiltro()), cc=compCalc(); msgUsar(`Referencia de precio: la competencia cobra en promedio <strong>${money(cc.precioProm)}</strong> (rango ${money(cc.pMin)} a ${money(cc.pMax)}) y los consumidores pagarían como máximo <strong>${money(st.precioProm)}</strong> en promedio (mediana ${money(st.precioMed)}). Elige tu precio base en el paso 3 y explica tu posicionamiento.`); });
+function htmlInflacion(){ return `<h3>Inflación esperada (supuesto macro)</h3><p style="font-size:.9rem">El Banco de la República (30 de noviembre de 2026) prevé que la inflación sea <strong>menor al 5 % en 2027</strong> y que <strong>converja a la meta del 3 % en 2028</strong>. Estos valores vienen cargados en tus supuestos; puedes ajustarlos en el paso 3.</p>
+  <div class="tabla-scroll"><table><thead><tr><th>Año</th><th>Inflación de referencia</th><th>Criterio</th></tr></thead><tbody>${ANIOS.map((a,i)=>`<tr><td>${a}</td><td>${pct([4.5,3,3,3,3][i])}</td><td>${i?'Meta':'Menor a 5 %'}</td></tr>`).join('')}</tbody></table></div>
+  <p style="font-size:.82rem;color:var(--suave);margin-top:10px">Fuente: Banco de la República. (2026, 30 de noviembre). <em>La Junta Directiva del Banco de la República reitera la meta de inflación del 3 %</em>. <a href="https://www.banrep.gov.co/es/noticias/junta-directiva/meta-inflacion-2027" target="_blank" rel="noopener">banrep.gov.co</a></p>`; }
+function htmlBench(){ return `<h3>Referencias del embudo</h3><p style="color:var(--suave);font-size:.9rem">Rangos ilustrativos de un comercio en línea pequeño. Sin estrategias, el simulador parte de la tasa base; las estrategias la suben hasta el máximo.</p>
+  <div class="tabla-scroll"><table><thead><tr><th>Métrica</th><th>Base sin estrategias</th><th>Mínimo</th><th>Típico</th><th>Máximo</th><th>Qué mide</th></tr></thead><tbody>${BENCH.map(b=>`<tr><td>${b.m}</td><td>${pct(b.base)}</td><td>${pct(b.min)}</td><td><strong>${pct(b.tip)}</strong></td><td>${pct(b.max)}</td><td style="text-align:left">${b.d}</td></tr>`).join('')}</tbody></table></div>
+  <p style="font-size:.82rem;color:var(--suave);margin-top:8px">Pauta digital de referencia: ${money(PAUTA_CPV)} por visitante.</p>`; }
+function renderHist(){ $('#tabla-hist').innerHTML = `<thead><tr>${HIST[0].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`+HIST.slice(1).map(r=>`<tr>${r.map((c,i)=>`<td>${i?num(c):c}</td>`).join('')}</tr>`).join('')+'</tbody>'; }
+$('#btn-csv-todo').addEventListener('click', ()=>{
+  const cc=compCalc();
+  const filas=[[`DATASET ÚNICO · código ${SEED.toString(36).toUpperCase().slice(0,6)}`],[],['COMPETIDORES'],['Competidor','Facturación (millones COP)','% línea café en bolsa','% ventas Bogotá','Precio medio','Bolsas al año'],...cc.filas.map(f=>[f.nombre,f.fact,f.linea,f.bog,f.precio,Math.round(f.unid)]),[],
+    ['ENCUESTA'],['ID','Edad','Estrato','Localidad','Consume especialidad','Bolsas al mes','Precio máximo','Canal','Se suscribiría'],...ENCUESTA.map(x=>[x.id,x.edad,x.estrato,x.localidad,x.consume,String(x.bolsas).replace('.',','),x.precio,x.canal,x.susc]),[],
+    ['INFLACIÓN ESPERADA (BanRep)'],['Año','Inflación %'],...ANIOS.map((a,i)=>[a,String([4.5,3,3,3,3][i]).replace('.',',')]),[],
+    ['ESTRUCTURA DE COSTOS'],['Café verde','30 %'],['Tueste y energía','8 %'],['Empaque','7 %'],['Envío y comisiones','10 %'],['Margen bruto','45 %'],[],
+    ['HISTÓRICO EMBUDO COMPETIDOR'],...HIST,[],['REFERENCIAS EMBUDO'],['Métrica','Base %','Mín %','Típico %','Máx %'],...BENCH.map(b=>[b.m,b.base,b.min,b.tip,b.max]),[],
+    ['ESTRATEGIAS'],['Etapa','Estrategia','Efecto y costo'],...ETAPAS.flatMap(et=>ESTRATEGIAS[et.k].map(s=>[et.n,s.t,efectoTxt(s)]))];
+  descargar('dataset_tostadero_altamira.csv', csv(filas), 'text/csv;charset=utf-8');
+});
+
+/* =========================================================
+   Vista: Supuestos
+   ========================================================= */
+const BLOQUES=[
+  {k:'clientes', t:'Clientes por año', ph:'Ej.: Mercado de ≈ 7.700 clientes (unidades de los competidores ÷ unidades por cliente). Cuota del 3 % en 2027 que sube 0,8 puntos por año…'},
+  {k:'unidades', t:'Unidades por cliente al año', ph:'Ej.: Encuesta (consumidores): 1,3 unidades al mes × 12…'},
+  {k:'precio', t:'Precio unitario y margen', ph:'Ej.: Competencia entre $36.000 y $44.000; disposición a pagar promedio de $42.800; margen bruto del 45 % según la estructura de costos…'},
+  {k:'inflacion', t:'Inflación', ph:'Ej.: Banco de la República (30 nov. 2026): menor al 5 % en 2027 y meta del 3 % desde 2028…'}
+];
+function renderSupuestos(){
+  const l=L();
+  $('#lbl-precio').textContent = `Precio unitario base, ${l.prod} (pesos de 2026)`;
+  $('#ayuda-margen').textContent = esCaso()? 'Dato del dataset: estructura de costos.' : 'Precio − costo directo de una unidad, como % del precio.';
+  const filas=[['clientes','Clientes',1],['unidades',`${esCaso()?'Bolsas':'Unidades'} por cliente al año`,0.1],['inflacion','Inflación esperada (%)',0.1],['ajuste','Ajuste real de precio (%)',0.1]];
+  $('#tabla-sup').innerHTML = `<thead><tr><th>Supuesto</th>${ANIOS.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody>`+
+    filas.map(([k,lb,st])=>`<tr><td><strong>${lb}</strong></td>${ANIOS.map((a,i)=>`<td><input class="celda" type="number" step="${st}" data-path="w.sup.${k}.${i}" value="${valor('w.sup.'+k+'.'+i)}" aria-label="${lb} ${a}"></td>`).join('')}</tr>`).join('')+
+    `<tr><td>Precio corriente resultante</td>${ANIOS.map((a,i)=>`<td id="pc-${i}"></td>`).join('')}</tr></tbody>`;
+  $('#bloques-fuente').innerHTML = BLOQUES.map(b=>`<div class="card"><div class="acciones" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">${b.t}</h3><span id="sem-${b.k}"></span></div>
+    <label class="campo">Fuente y justificación<textarea data-path="w.sup.fuentes.${b.k}" placeholder="${esc(b.ph)}">${esc(W().sup.fuentes[b.k])}</textarea></label><p id="semdet-${b.k}" style="font-size:.82rem;color:var(--suave);margin:0"></p></div>`).join('');
+  pintarInputs($('#v-supuestos'));
+  actualizarSupuestos();
+}
+function supCompletos(){ const sp=W().sup; return n0(sp.precioBase)>0 && sp.clientes.every(x=>n0(x)>0) && sp.unidades.every(x=>n0(x)>0); }
+function actualizarSupuestos(){
+  const pr=proyeccion(); pr.forEach((p,i)=>{ const c=$('#pc-'+i); if(c) c.textContent = n0(W().sup.precioBase)? money(p.P):'—'; });
+  const sm=semaforos(); Object.keys(sm).forEach(k=>{ const el=$('#sem-'+k); if(el){ el.innerHTML=`<span class="semaforo sem-${sm[k].nivel}">${sm[k].txt}</span>`; $('#semdet-'+k).textContent=sm[k].det; } });
+  const cm=clientesMercado(); $('#as-mercado').value = isFinite(cm)? Math.round(cm) : '';
+  if(esCaso()) renderExperto();
+}
+function experto(){
+  const u0=Math.round(ENC_TOTAL.bolsasMes*12*10)/10, cc=compCalc(), base=cc.totUnid/u0;
+  return {precio: Math.round(((cc.precioProm||42000)*1.04)/500)*500, unidades: ANIOS.map((a,i)=>Math.round((u0+0.4*i)*10)/10), clientes: ANIOS.map((a,i)=>Math.round(base*Math.pow(1.06,i)*(2.5+0.7*i)/100)),
+    razon:{precio:'Precio 4 % sobre el promedio ponderado de la competencia: el origen trazable justifica una pequeña prima sin salir del rango.', unidades:'Promedio de la encuesta (consumidores) × 12, con +0,4 por año por la suscripción.', clientes:'Cuota del 2,5 % del mercado observado en 2027, +0,7 puntos por año, con mercado que crece 6 % anual.'}};
+}
+function renderExperto(){
+  const o=$('#out-experto'); if(!o) return;
+  if(!supCompletos()){ o.innerHTML=`<p class="nota">🔒 Completa primero tu precio base, tus clientes y tus unidades de los 5 años. Así comparas tu razonamiento, no copias el del experto.</p>`; return; }
+  const ex=experto(), sp=W().sup;
+  const cmp=(tuyo, suyo)=>{ const d=(tuyo/suyo-1)*100; if(!isFinite(d)) return ''; if(Math.abs(d)<=20) return `<span class="semaforo sem-ok">Cercano (${d>0?'+':''}${dec(d)} %)</span>`; return d>0? `<span class="semaforo sem-warn">Más optimista (+${dec(d)} %): justifícalo</span>` : `<span class="semaforo sem-warn">Más conservador (${dec(d)} %)</span>`; };
+  const sum=a=>a.reduce((x,y)=>x+n0(y),0);
+  o.innerHTML = `<div class="acciones" style="margin-bottom:10px"><button class="btn teal peq" id="btn-ver-experto">${S.track.experto?'Actualizar comparación':'Comparar ahora'}</button></div>`+
+   (S.track.experto? `<div class="tabla-scroll"><table><thead><tr><th>Supuesto</th><th>Tu valor</th><th>Experto</th><th>Diferencia</th><th style="text-align:left">Razonamiento del experto</th></tr></thead><tbody>
+    <tr><td>Precio base</td><td>${money(n0(sp.precioBase))}</td><td>${money(ex.precio)}</td><td>${cmp(n0(sp.precioBase),ex.precio)}</td><td style="text-align:left">${ex.razon.precio}</td></tr>
+    <tr><td>Clientes (suma 5 años)</td><td>${num(sum(sp.clientes))}</td><td>${num(sum(ex.clientes))}</td><td>${cmp(sum(sp.clientes),sum(ex.clientes))}</td><td style="text-align:left">${ex.razon.clientes} (${ex.clientes.map(num).join(' · ')})</td></tr>
+    <tr><td>Unidades por cliente (2027)</td><td>${dec(n0(sp.unidades[0]))}</td><td>${dec(ex.unidades[0])}</td><td>${cmp(n0(sp.unidades[0]),ex.unidades[0])}</td><td style="text-align:left">${ex.razon.unidades}</td></tr>
+   </tbody></table></div><p class="nota teal">No hay una única respuesta correcta. Si te alejas del experto, tu fuente debe explicar por qué.</p>` : '');
+  $('#btn-ver-experto').addEventListener('click', ()=>{ track('experto'); renderExperto(); });
+}
+$('#btn-asistente').addEventListener('click', ()=>{
+  const base=clientesMercado(); if(!isFinite(base)){ toast('Primero completa competidores y unidades por cliente en el dataset'); return; }
+  const c0=n0($('#as-cuota').value), inc=n0($('#as-incr').value), cr=n0($('#as-crec').value);
+  W().sup.clientes = ANIOS.map((a,i)=> Math.round(base*Math.pow(1+cr/100,i)*(c0+inc*i)/100));
+  W().sup.fuentes.clientes = `Mercado de ${num(base)} clientes en 2027 (unidades de los competidores del dataset ÷ unidades por cliente). Cuota de mercado del ${dec(c0)} % en 2027 que sube ${dec(inc)} puntos por año; mercado que crece ${dec(cr)} % anual.`;
+  guardar(); renderSupuestos(); toast('Clientes calculados con cuota de mercado');
+});
+$('#btn-limpiar').addEventListener('click', ()=>{ if(!confirm('¿Borrar tus supuestos de esta fase?')) return; W().sup=WS_INICIAL(S.modo).sup; guardar(); renderSupuestos(); });
+
+/* =========================================================
+   Vista: Proyección
+   ========================================================= */
+function renderProyeccion(){
+  const pr=proyeccion(), tot=pr.reduce((a,p)=>a+p.I,0), totC=pr.reduce((a,p)=>a+p.Ic,0);
+  const cagr = pr[0].I>0 ? (Math.pow(pr[4].I/pr[0].I,1/4)-1)*100 : NaN, cagrR = pr[0].Ic>0 ? (Math.pow(pr[4].Ic/pr[0].Ic,1/4)-1)*100 : NaN;
+  $('#kpis-proy').innerHTML = (!supCompletos()?`<div class="nota mag" style="grid-column:1/-1">Faltan supuestos (precio base, clientes o unidades). <button class="btn peq" data-ir="supuestos">Completar supuestos</button></div>`:'')+
+    `<div class="kpi"><div class="v">${mill(pr[0].I)}</div><div class="l">ingresos 2027 (corrientes)</div></div>
+     <div class="kpi mag"><div class="v">${mill(pr[4].I)}</div><div class="l">ingresos 2031 (corrientes)</div></div>
+     <div class="kpi teal"><div class="v">${mill(tot)}</div><div class="l">total 5 años corrientes · ${mill(totC)} constantes</div></div>
+     <div class="kpi lima"><div class="v">${pct(cagr)}</div><div class="l">crecimiento anual compuesto nominal · ${pct(cagrR)} real</div></div>`;
+  $$('#modo-graf button').forEach(b=>b.setAttribute('aria-selected', b.dataset.m===W().modoGraf));
+  const ser = {ambos:[{k:'I',n:'Corrientes',c:'#541B6B'},{k:'Ic',n:'Constantes',c:'#CFD801'}], corr:[{k:'I',n:'Corrientes',c:'#541B6B'}], const:[{k:'Ic',n:'Constantes',c:'#CFD801'}]}[W().modoGraf];
+  $('#g-ingresos').innerHTML = barrasAgrupadas(pr.map(p=>({lab:p.anio, I:p.I, Ic:p.Ic})), ser);
+  $('#tabla-proy').innerHTML = `<thead><tr><th>Concepto</th>${ANIOS.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody>
+    <tr><td>Inflación</td>${pr.map(p=>`<td>${pct(p.inf)}</td>`).join('')}</tr>
+    <tr><td>Factor acumulado Π(1 + i)</td>${pr.map(p=>`<td>${p.F.toFixed(4).replace('.',',')}</td>`).join('')}</tr>
+    <tr><td>Ajuste real de precio</td>${pr.map(p=>`<td>${pct(p.aj)}</td>`).join('')}</tr>
+    <tr><td>Precio corriente</td>${pr.map(p=>`<td>${money(p.P)}</td>`).join('')}</tr>
+    <tr><td>Precio constante (pesos 2026)</td>${pr.map(p=>`<td>${money(p.Pc)}</td>`).join('')}</tr>
+    <tr><td>Clientes</td>${pr.map(p=>`<td>${num(p.cl)}</td>`).join('')}</tr>
+    <tr><td>${esCaso()?'Bolsas':'Unidades'} por cliente</td>${pr.map(p=>`<td>${dec(p.u)}</td>`).join('')}</tr>
+    <tr><td>Unidades totales</td>${pr.map(p=>`<td>${num(p.U)}</td>`).join('')}</tr></tbody>
+    <tfoot><tr><td>Ingresos corrientes</td>${pr.map(p=>`<td>${money(p.I)}</td>`).join('')}</tr><tr><td>Ingresos constantes (2026)</td>${pr.map(p=>`<td>${money(p.Ic)}</td>`).join('')}</tr></tfoot>`;
+  $('#in-sens').value=W().sens; renderSens(); renderRelativo();
+}
+function renderSens(){
+  const s=W().sens/100, pr=proyeccion(); $('#out-sens').textContent=W().sens;
+  const t=f=>pr.reduce((a,p)=>a+p.I*f,0), tc=f=>pr.reduce((a,p)=>a+p.Ic*f,0);
+  $('#tabla-sens').innerHTML = `<thead><tr><th>Escenario</th><th>Clientes</th><th>Total corrientes</th><th>Total constantes</th></tr></thead><tbody>
+   <tr><td>Pesimista</td><td>−${W().sens} %</td><td>${money(t(1-s))}</td><td>${money(tc(1-s))}</td></tr>
+   <tr><td><strong>Base</strong></td><td>0 %</td><td><strong>${money(t(1))}</strong></td><td><strong>${money(tc(1))}</strong></td></tr>
+   <tr><td>Optimista</td><td>+${W().sens} %</td><td>${money(t(1+s))}</td><td>${money(tc(1+s))}</td></tr></tbody>`;
+}
+$('#in-sens').addEventListener('input', e=>{ track('sens'); W().sens=+e.target.value; guardar(); renderSens(); });
+$('#modo-graf').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; W().modoGraf=b.dataset.m; track('graf'); guardar(); renderProyeccion(); });
+function renderRelativo(){
+  const a=n0($('#pr-nom').value)/100, i=n0($('#pr-inf').value)/100, real=((1+a)/(1+i)-1)*100, mal=(a-i)*100;
+  $('#out-relativo').innerHTML = `<div class="formula">Aumento real = (1 + ${dec(a*100)} %) ÷ (1 + ${dec(i*100)} %) − 1 = ${dec(real)} %</div>
+   <p style="font-size:.88rem;margin-top:10px">Correcto: <strong>${pct(real,2)}</strong>. Si solo restas, obtienes ${pct(mal,2)}: una diferencia de ${dec(Math.abs(mal-real))} puntos que se acumula cada año.</p>`;
+}
+['#pr-nom','#pr-inf'].forEach(s=>$(s).addEventListener('input', ()=>{ track('relativo'); renderRelativo(); }));
+$('#det-formulas').addEventListener('toggle', e=>{ if(e.target.open) track('formulas'); });
+
+/* =========================================================
+   Vista: Embudo
+   ========================================================= */
+function estadoAnio(e){ const f=e.f; const ok=ETAPAS.every(et=>f.estr[et.k].length||f.propia[et.k].trim()) && ETAPAS.every(et=>f.meta[et.k].trim().length>=10) && !alertasTasas(e).length && !e.deficit && (!isFinite(e.ratio)||e.ratio>=1); const algo=ETAPAS.some(et=>f.estr[et.k].length); return ok?'var(--teal)':(algo?'var(--warn)':'var(--magenta)'); }
+function renderEmbudo(){
+  const i=W().anioEmb, f=W().funnel[i], emb=embudo();
+  $('#anios-embudo').innerHTML = ANIOS.map((a,k)=>`<button role="tab" data-anio="${k}" aria-selected="${k===i}">${a}<span class="dot" style="background:${estadoAnio(emb[k])}"></span></button>`).join('');
+  $('#emb-anio').textContent = ANIOS[i];
+  $('#btn-copiar-anio').classList.toggle('oculto', i===4);
+  $('#etapas').innerHTML = ETAPAS.map(et=>`<div class="etapa etapa-${et.k}"><h4><span class="pt" style="background:${et.c}"></span>${et.n}</h4><p style="font-size:.85rem;color:var(--suave);margin-bottom:10px">${et.q}</p>
+    <div class="chips">${ESTRATEGIAS[et.k].map(s=>`<button type="button" class="chip" data-et="${et.k}" data-s="${s.id}" aria-pressed="${f.estr[et.k].includes(s.id)}"><span>${esc(s.t)}</span><small>${esCaso()?esc(s.ej)+' · ':''}${efectoTxt(s)}</small></button>`).join('')}</div>
+    <div class="grid g2" style="gap:10px;margin-top:12px"><label class="campo" style="margin:0">Estrategia propia (opcional)<input type="text" data-path="w.funnel.${i}.propia.${et.k}" placeholder="Describe otra estrategia"></label>
+    <label class="campo" style="margin:0">Costo anual de tu estrategia (COP)<input type="number" step="100000" min="0" data-path="w.funnel.${i}.propiaCosto.${et.k}"></label></div>
+    <label class="campo" style="margin:10px 0 0">Meta medible de la etapa<input type="text" data-path="w.funnel.${i}.meta.${et.k}" placeholder="Ej.: ${et.k==='atr'?'40.000 visitantes en el año, 60 % orgánicos':et.k==='conv'?'Convertir el 10 % de los prospectos con la muestra gratuita':'Retener el 45 % de clientes; 30 % en suscripción'}"></label></div>`).join('');
+  pintarInputs($('#etapas'));
+  actualizarEmbudo();
+}
+function actualizarEmbudo(){
+  const i=W().anioEmb, emb=embudo(), e=emb[i];
+  $('#g-embudo').innerHTML = svgEmbudo(e);
+  const fila=(k,lab)=>{ const b=BMAP[k]; const off = k==='ret' && i===0; return `<div class="tasa"><div><strong>${lab}</strong><br><small>${off?'En 2027 no hay clientes del año anterior; la retención se usa para el LTV.':'Base '+pct(b.base)+(e.t.det[k].length?' + '+e.t.det[k].map(esc).join(' + '):'')+(e.t.top[k]?' (tope '+pct(b.max)+')':'')}</small></div><span class="tasa-v ${e.t[k]<b.min&&!off?'baja':''}">${pct(e.t[k])}</span></div>`; };
+  $('#tasas-emb').innerHTML = fila('v2l','Visitante → prospecto')+fila('l2c','Prospecto → cliente')+fila('ret','Retención anual');
+  const al=alertasTasas(e);
+  $('#alertas-tasas').innerHTML = al.map(a=>`<div class="nota">${a.t}</div>`).join('') || `<div class="nota teal">Tasas dentro de los rangos de referencia.</div>`;
+  $('#resumen-embudo').innerHTML = !e.cl ? `<div class="nota mag">Primero define los clientes de ${e.anio} en tus supuestos. <button class="btn peq" data-ir="supuestos">Ir a supuestos</button></div>` :
+    `<p style="font-size:.9rem">Para vender <strong>${money(e.I)}</strong> en ${e.anio} necesitas <strong>${num(e.cl)} clientes</strong>: ${i>0?`retienes ${num(e.ret)} de los ${num(emb[i-1].cl)} de ${ANIOS[i-1]} y `:''}debes conseguir <strong>${num(e.nuevos)} nuevos</strong>. Eso exige <strong>${num(e.leads)} prospectos</strong> y <strong>${num(e.visit)} visitantes</strong> (≈ ${num(e.visit/12)} al mes).</p>
+     <p style="font-size:.85rem;margin:8px 0 4px"><strong>¿De dónde salen los visitantes?</strong></p>${barraCapacidad(e)}`+
+    (e.deficit?`<div class="nota mag">Te faltan <strong>${num(e.deficit)} visitantes</strong>. Agrega estrategias de atracción o activa la pauta digital (cubre el faltante a ${money(PAUTA_CPV)} por visitante).</div>`:'')+
+    (e.excede?`<div class="nota">Los clientes que retienes superan los proyectados para ${e.anio}. Revisa la proyección.</div>`:'');
+  const r=e.ratio, sem = !isFinite(r)?'':(r>=3?'sem-ok':(r>=1?'sem-warn':'sem-bad'));
+  $('#rentab-emb').innerHTML = !e.cl? '' : `<div class="tabla-scroll"><table><tbody>
+    <tr><td>Costo de atracción</td><td>${money(e.cAtr)}</td></tr><tr><td>Costo de conversión</td><td>${money(e.cConv)}</td></tr><tr><td>Costo de fidelización</td><td>${money(e.cFid)}</td></tr>
+    <tr><td><strong>Inversión total en mercadeo</strong></td><td><strong>${money(e.total)}</strong> (${pct(e.pctMk)} de los ingresos)</td></tr>
+    <tr><td>CAC = (atracción + conversión) ÷ ${num(e.nuevos)} nuevos</td><td>${money(e.cac)}</td></tr>
+    <tr><td>Margen bruto anual por cliente</td><td>${money(e.margenCli)}</td></tr>
+    <tr><td>LTV = margen anual ÷ (1 − ${pct(e.t.ret,0)})</td><td>${money(e.ltv)}</td></tr>
+    <tr><td><strong>LTV ÷ CAC</strong></td><td><span class="semaforo ${sem}">${dec(r)}</span></td></tr>
+    <tr><td>Margen bruto − mercadeo</td><td>${money(e.contrib)}</td></tr></tbody></table></div>
+    <p style="font-size:.82rem;color:var(--suave);margin-top:8px">${!isFinite(r)?'':r>=3?'Cada cliente deja al menos 3 veces lo que cuesta conseguirlo.':r>=1?'Rentable, pero ajustado. Sube la retención (LTV) o convierte mejor para pagar menos pauta (CAC).':'Cada cliente nuevo cuesta más de lo que deja. Revisa la mezcla de estrategias: menos pauta, más conversión y fidelización.'}</p>`;
+  $('#tabla-embudo').innerHTML = `<thead><tr><th>Año</th><th>Visitantes</th><th>Prospectos</th><th>Nuevos</th><th>Retenidos</th><th>Clientes</th><th>Déficit</th><th>Mercadeo</th><th>CAC</th><th>LTV ÷ CAC</th></tr></thead><tbody>`+
+    emb.map(x=>`<tr><td><strong>${x.anio}</strong></td><td>${num(x.visit)}</td><td>${num(x.leads)}</td><td>${num(x.nuevos)}</td><td>${num(x.ret)}</td><td>${num(x.cl)}</td><td>${x.deficit?`<span class="semaforo sem-bad">${num(x.deficit)}</span>`:'0'}</td><td>${mill(x.total)}</td><td>${money(x.cac)}</td><td>${isFinite(x.ratio)?`<span class="semaforo ${x.ratio>=3?'sem-ok':x.ratio>=1?'sem-warn':'sem-bad'}">${dec(x.ratio)}</span>`:'—'}</td></tr>`).join('')+'</tbody>';
+  $$('#anios-embudo .dot').forEach((d,k)=>d.style.background=estadoAnio(emb[k]));
+}
+$('#anios-embudo').addEventListener('click', e=>{ const b=e.target.closest('[data-anio]'); if(!b) return; W().anioEmb=+b.dataset.anio; guardar(); renderEmbudo(); });
+$('#etapas').addEventListener('click', e=>{ const b=e.target.closest('.chip'); if(!b) return; const l=W().funnel[W().anioEmb].estr[b.dataset.et], s=b.dataset.s, k=l.indexOf(s); if(k>=0) l.splice(k,1); else l.push(s); b.setAttribute('aria-pressed', k<0); guardar(); actualizarEmbudo(); });
+$('#btn-copiar-anio').addEventListener('click', ()=>{ const i=W().anioEmb; if(i>=4) return; W().funnel[i+1]=clone(W().funnel[i]); W().anioEmb=i+1; guardar(); renderEmbudo(); toast(`Copiado a ${ANIOS[i+1]}: ajusta lo que cambie`); });
+
+/* =========================================================
+   Vista: Prueba de estrés
+   ========================================================= */
+function renderEvento(){
+  $('#opciones-evento').innerHTML = RESPUESTAS.map(r=>`<button type="button" class="card opcion-ev" data-resp="${r.k}" aria-pressed="${W().evento.resp===r.k}"><span class="letra">${r.k}</span><strong>${r.t}</strong><span>${r.d}</span><span class="impacto" id="imp-${r.k}"></span></button>`).join('');
+  pintarInputs($('#v-evento')); actualizarEvento();
+}
+function actualizarEvento(){
+  const plan=escenarioEvento(null), esc_=RESPUESTAS.map(r=>({r, e:escenarioEvento(r)})), best=Math.max(...esc_.map(x=>x.e.margen));
+  esc_.forEach(({r,e})=>{ const el=$('#imp-'+r.k); if(el) el.innerHTML = `Ingresos 5 años: <strong>${mill(e.tot)}</strong><br>Margen después del costo extra: <strong>${mill(e.margen)}</strong>`; });
+  $('#tabla-evento').innerHTML = `<thead><tr><th>Escenario</th><th>Ingresos 5 años (corrientes)</th><th>Ingresos 5 años (constantes)</th><th>Ingresos 2031</th><th>Costo extra</th><th>Margen después del costo extra</th></tr></thead><tbody>
+    <tr><td>Plan original (sin evento)</td><td>${money(plan.tot)}</td><td>${money(plan.totC)}</td><td>${money(plan.i31)}</td><td>—</td><td>${money(plan.margen)}</td></tr>`+
+    esc_.map(({r,e})=>`<tr ${W().evento.resp===r.k?'class="fila-sel"':''}><td>${r.k}. ${r.t}</td><td>${money(e.tot)}</td><td>${money(e.totC)}</td><td>${money(e.i31)}</td><td>${e.extra?money(e.extra):'—'}</td><td>${money(e.margen)}${e.margen===best?' ★':''}</td></tr>`).join('')+'</tbody>';
+  const J=(W().evento.just||'').trim().length; $('#cont-just').textContent=`${J} caracteres${J<120?` · faltan ${120-J}`:' ✓'}`;
+}
+$('#opciones-evento').addEventListener('click', e=>{ const b=e.target.closest('[data-resp]'); if(!b) return; W().evento.resp=b.dataset.resp; guardar(); renderEvento(); refrescarLeccion(); });
+
+/* =========================================================
+   Vista: Informe
+   ========================================================= */
+function renderInforme(){
+  const st=S.student||{}, hoy=new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'}), ng=W().negocio;
+  $('#inf-cabecera').innerHTML = `<div class="ficha"><div>Estudiante</div><div><strong>${esc(st.nombre)} ${esc(st.apellido)}</strong></div><div>Programa académico</div><div>Tecnología en desarrollo de software</div><div>Asignatura</div><div>Emprendimiento · Temática 2: Monetizar la oportunidad de negocio</div>
+    <div>${esCaso()?'Caso':'Oportunidad'}</div><div>${esCaso()?`Tostadero Altamira, café de especialidad (Bogotá) · dataset ${SEED.toString(36).toUpperCase().slice(0,6)}`:`${esc(ng.nombre)}: ${esc(ng.producto)} (${esc(ng.ciudad)})`}</div><div>Fecha</div><div>${hoy}</div></div>`;
+  const val=validacion(), ok=val.filter(v=>v.nivel==='ok').length, total=val.length, pr=Math.round(ok/total*100);
+  $('#prog-val').style.width=pr+'%'; $('#prog-txt').textContent=`${ok} de ${total} verificaciones aprobadas (${pr} %).`;
+  const ic={ok:'✓',warn:'!',bad:'✕'};
+  $('#lista-val').innerHTML = val.map(v=>`<li><span class="ic ${v.nivel}" aria-label="${v.nivel==='ok'?'Aprobado':v.nivel==='warn'?'Revisar':'Pendiente'}">${ic[v.nivel]}</span><span>${esc(v.t)}</span></li>`).join('');
+  const sm=semaforos(), g=k=>val.filter(v=>v.grupo===k), niv=arr=>arr.every(v=>v.nivel==='ok')?3:(arr.some(v=>v.nivel==='bad')?1:2);
+  const supN = Object.values(sm).every(s=>s.nivel==='ok')?3:(Object.values(sm).some(s=>s.nivel==='bad')?1:2);
+  const pry=proyeccion(); const proyN = pry.every(p=>p.I>0)? (sm.inflacion.nivel==='ok'?3:2) : 1;
+  const rub=[['Supuestos verificables','Cada supuesto tiene un valor coherente con los datos y una fuente citada.',supN],
+    ['Proyección con inflación','Ingresos a 5 años a precios corrientes y constantes con la inflación esperada.',proyN],
+    ['Embudo coherente y rentable','Cubre los visitantes, tasas en rango, metas medibles y LTV ÷ CAC ≥ 3.',niv(g('emb'))],
+    ['Prueba de estrés','Elige una respuesta al evento y la justifica con cifras.',niv(g('evento'))],
+    ['Conclusión argumentada','Explica por qué la proyección es creíble y cómo la sostiene el embudo.',niv(g('con'))]];
+  if(esCaso()) rub.push(['Comprensión de conceptos','Preguntas de cada paso (primer intento).',(()=>{ const q=puntajeQuiz(); if(q.resp<q.total) return 1; const r=q.ok/q.total; return r>=0.85?3:(r>=0.6?2:1); })()]);
+  const lv=['','En desarrollo','Aceptable','Logrado'];
+  $('#tabla-rubrica').innerHTML = `<thead><tr><th>Criterio</th><th>Nivel</th></tr></thead><tbody>`+rub.map(r=>`<tr><td><strong>${r[0]}</strong><br><span style="font-size:.8rem;color:var(--suave)">${r[1]}</span></td><td><span class="semaforo ${r[2]===3?'sem-ok':r[2]===2?'sem-warn':'sem-bad'}">${lv[r[2]]}</span></td></tr>`).join('')+'</tbody>';
+  const nom={clientes:'Clientes por año',unidades:'Unidades por cliente al año',precio:'Precio unitario y margen',inflacion:'Inflación'};
+  const sp=W().sup, vals={clientes:sp.clientes.map(c=>num(n0(c))).join(' · '), unidades:sp.unidades.map(u=>dec(n0(u))).join(' · '), precio:money(n0(sp.precioBase))+` (2026) · margen ${dec(n0(sp.margen))} % · ajuste real: `+sp.ajuste.map(a=>dec(n0(a))+' %').join(' · '), inflacion:sp.inflacion.map(x=>dec(n0(x))+' %').join(' · ')};
+  $('#inf-supuestos').innerHTML = `<div class="tabla-scroll"><table><thead><tr><th>Supuesto</th><th style="text-align:left">Valores 2027–2031</th><th style="text-align:left">Fuente</th><th>Estado</th></tr></thead><tbody>`+
+    Object.keys(nom).map(k=>`<tr><td><strong>${nom[k]}</strong></td><td style="text-align:left">${vals[k]}</td><td style="text-align:left;max-width:420px">${esc(sp.fuentes[k])||'<em>Sin fuente</em>'}</td><td><span class="semaforo sem-${sm[k].nivel}">${sm[k].txt}</span></td></tr>`).join('')+'</tbody></table></div>';
+  $('#inf-proy').innerHTML = `<div class="grafico">${barrasAgrupadas(pry.map(p=>({lab:p.anio,I:p.I,Ic:p.Ic})),[{k:'I',n:'Corrientes',c:'#541B6B'},{k:'Ic',n:'Constantes',c:'#CFD801'}],240)}</div><div class="leyenda"><span style="--c:var(--morado)">Corrientes</span><span style="--c:var(--lima)">Constantes (pesos 2026)</span></div>
+    <div class="tabla-scroll" style="margin-top:12px"><table><thead><tr><th>Año</th><th>Inflación</th><th>Precio corriente</th><th>Clientes</th><th>Unidades</th><th>Ingresos corrientes</th><th>Ingresos constantes</th></tr></thead><tbody>${pry.map(p=>`<tr><td>${p.anio}</td><td>${pct(p.inf)}</td><td>${money(p.P)}</td><td>${num(p.cl)}</td><td>${num(p.U)}</td><td>${money(p.I)}</td><td>${money(p.Ic)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td>${num(pry.reduce((a,p)=>a+p.U,0))}</td><td>${money(pry.reduce((a,p)=>a+p.I,0))}</td><td>${money(pry.reduce((a,p)=>a+p.Ic,0))}</td></tr></tfoot></table></div>`;
+  const emb=embudo();
+  $('#inf-embudo').innerHTML = `<div class="tabla-scroll"><table><thead><tr><th>Año</th><th>Visitantes</th><th>Prospectos</th><th>Nuevos</th><th>Retenidos</th><th>Tasas (V→P / P→C / Ret.)</th><th>Mercadeo</th><th>CAC</th><th>LTV ÷ CAC</th></tr></thead><tbody>${emb.map((e,i)=>`<tr><td>${e.anio}</td><td>${num(e.visit)}</td><td>${num(e.leads)}</td><td>${num(e.nuevos)}</td><td>${num(e.ret)}</td><td>${pct(e.t.v2l)} / ${pct(e.t.l2c)} / ${pct(e.t.ret,0)}</td><td>${money(e.total)}</td><td>${money(e.cac)}</td><td>${dec(e.ratio)}</td></tr>`).join('')}</tbody></table></div>`+
+    emb.map(e=>{ const f=e.f; return `<div style="margin-top:16px;break-inside:avoid"><h4 style="color:var(--morado-osc)">${e.anio}</h4><div class="grid g3" style="gap:12px">${ETAPAS.map(et=>{ const l=f.estr[et.k].map(id=>EST[id]?EST[id].t:id); if(f.propia[et.k].trim()) l.push(f.propia[et.k].trim()+' (propia)'); return `<div class="etapa etapa-${et.k}" style="margin:0"><h4><span class="pt" style="background:${et.c}"></span>${et.n}</h4><ul style="margin:4px 0 6px;padding-left:18px;font-size:.85rem">${l.map(x=>`<li>${esc(x)}</li>`).join('')||'<li><em>Sin estrategias</em></li>'}</ul><p style="font-size:.8rem;margin:0"><strong>Meta:</strong> ${esc(f.meta[et.k])||'<em>Sin meta</em>'}</p></div>`; }).join('')}</div></div>`; }).join('');
+  const ev=W().evento, r=RESPUESTAS.find(x=>x.k===ev.resp), ee=r?escenarioEvento(r):null;
+  $('#inf-evento').innerHTML = r ? `<p><strong>Evento:</strong> inflación de 7 % en 2029 y un competidor baja su precio un 10 %.</p><p><strong>Respuesta elegida:</strong> ${r.k}. ${r.t}. Ingresos 5 años: ${money(ee.tot)}; margen después del costo extra: ${money(ee.margen)}.</p><p><strong>Justificación:</strong> ${esc(ev.just)||'<em>Sin justificación</em>'}</p>` : '<p><em>Aún no respondes la prueba de estrés.</em></p>';
+  pintarInputs($('#v-informe')); actualizarConclusion();
+}
+function actualizarConclusion(){ const C=(W().conclusion||'').trim().length; $('#cont-conclusion').textContent=`${C} caracteres${C<300?` · faltan ${300-C}`:' ✓'}`; }
+$('#in-conclusion').addEventListener('change', ()=>renderInforme());
+$('#btn-imprimir').addEventListener('click', ()=>{ track('pdf'); renderInforme(); window.print(); });
+$('#btn-csv-proy').addEventListener('click', ()=>{
+  const pr=proyeccion(), emb=embudo(pr), st=S.student||{}, d=v=>String(Math.round(v*100)/100).replace('.',',');
+  const filas=[['Estudiante',`${st.nombre||''} ${st.apellido||''}`],[esCaso()?'Caso':'Oportunidad', L().neg],[],['Año','Inflación %','Factor acumulado','Precio corriente','Precio constante 2026','Clientes','Unidades por cliente','Unidades','Ingresos corrientes','Ingresos constantes','Visitantes','Prospectos','Clientes nuevos','Clientes retenidos','Inversión mercadeo','CAC','LTV','LTV/CAC'],
+    ...pr.map((p,i)=>[p.anio,d(p.inf),d(p.F),Math.round(p.P),Math.round(p.Pc),p.cl,d(p.u),Math.round(p.U),Math.round(p.I),Math.round(p.Ic),emb[i].visit,emb[i].leads,emb[i].nuevos,emb[i].ret,Math.round(emb[i].total),Math.round(emb[i].cac),Math.round(emb[i].ltv),d(emb[i].ratio)])];
+  descargar(`proyeccion_${esCaso()?'caso':'oportunidad'}_${(st.apellido||'estudiante').replace(/\s+/g,'_')}.csv`, csv(filas), 'text/csv;charset=utf-8');
+});
+$('#btn-json').addEventListener('click', ()=>{ const st=S.student||{}; descargar(`avance_simulador_${(st.apellido||'estudiante').replace(/\s+/g,'_')}.json`, JSON.stringify(S,null,2), 'application/json'); });
+$('#in-json').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const j=JSON.parse(r.result); if(!j.W||!j.student) throw 0; S=Object.assign(ESTADO_INICIAL(), j); guardar(); iniciarApp(); toast('Avance cargado'); }catch(err){ toast('El archivo no es un avance válido'); } }; r.readAsText(f); e.target.value=''; });
+
+/* =========================================================
+   Capa pedagógica: microlecciones, tareas y preguntas
+   ========================================================= */
+const LEC = JSON.parse(document.getElementById('lecciones').textContent);
+const QUIZ_IDS = Object.values(LEC).flatMap(l=>l.quiz.map(q=>q.id));
+function track(k){ if(!S.track[k]){ S.track[k]=true; guardar(); refrescarLeccion(); } }
+function quizCompleto(v){ return LEC[v].quiz.every(q=>S.quiz[q.id] && S.quiz[q.id].r!=null); }
+function puntajeQuiz(){ const ok=QUIZ_IDS.filter(id=>S.quiz[id] && S.quiz[id].primero).length; const resp=QUIZ_IDS.filter(id=>S.quiz[id]).length; return {ok, resp, total:QUIZ_IDS.length}; }
+function chk(c){
+  const [t,k]=c.split(':'), sp=W().sup, ng=W().negocio;
+  if(t==='vista') return S.visitadas.includes(k);
+  if(t==='quiz') return quizCompleto(k);
+  if(t==='track') return !!S.track[k];
+  if(t==='prop'){ if(k==='negocio') return ['nombre','producto','unidad','ciudad'].every(x=>(ng[x]||'').trim());
+    if(k==='cliente') return (ng.cliente||'').trim().length>=20 && (ng.propuesta||'').trim().length>=20;
+    if(k==='comp') return W().comp.filter(c=>n0(c.fact)>0 && n0(c.precio)>0).length>=2;
+    if(k==='inv') { const v=W().inv; return n0(v.n)>0 && n0(v.unidMes)>0 && n0(v.precioMax)>0 && (v.fuente||'').trim().length>=20 && n0(sp.margen)>0; } }
+  if(t==='sup'){ if(k==='precio') return n0(sp.precioBase)>0 && n0(sp.margen)>0; if(k==='clientes') return sp.clientes.every(x=>n0(x)>0); if(k==='unidades') return sp.unidades.every(x=>n0(x)>0);
+    if(k==='fuentes') return Object.values(sp.fuentes).every(x=>(x||'').trim().length>0); if(k==='verde') return Object.values(semaforos()).every(s=>s.nivel==='ok'); }
+  if(t==='emb'){ const emb=embudo(); if(k==='tasas') return emb.every(e=>!alertasTasas(e).length); if(k==='deficit') return emb.every(e=>e.cl>0 && !e.deficit);
+    if(k==='ltv') return emb.every(e=>isFinite(e.ratio) && e.ratio>=1); if(k==='metas') return W().funnel.every(f=>ETAPAS.every(et=>f.meta[et.k].trim().length>=10)); }
+  if(t==='ev'){ if(k==='resp') return !!W().evento.resp; if(k==='just') return (W().evento.just||'').trim().length>=120; }
+  if(t==='inf'){ if(k==='sinrojo') return !validacion().some(v=>v.nivel==='bad'); if(k==='conc') return (W().conclusion||'').trim().length>=300; }
+  return false;
+}
+const TABS=[['concepto','📘 Aprende'],['ejemplo','🧮 Ejemplo resuelto'],['tarea','✅ Tu tarea'],['evita','⚠️ Errores comunes'],['lectura','📚 Lectura']];
+function montarLecciones(){
+  Object.keys(LEC).forEach(k=>{
+    const sec=$('#v-'+k); if(!sec || sec.querySelector('.leccion')) return;
+    const d=document.createElement('details'); d.className='leccion no-print'; d.dataset.lec=k;
+    sec.querySelector('.cab-vista').after(d);
+    d.addEventListener('toggle', ()=>{ S.lecAbierta[k]=d.open; guardar(); });
+    if(LEC[k].quiz.length){ const q=document.createElement('div'); q.className='card quiz no-print'; q.dataset.quiz=k; const acc=[...sec.children].filter(e=>e.classList.contains('acciones')).pop(); sec.insertBefore(q, acc||null); }
+  });
+}
+function tareasDe(k){ return LEC[k].tareas.filter(t=>!t.m || t.m===S.modo).map(t=>({...t, ok:chk(t.chk)})); }
+function renderLeccion(k){
+  const d=$(`details[data-lec="${k}"]`); if(!d) return; const Lc=LEC[k];
+  const tareas=tareasDe(k), hechas=tareas.filter(t=>t.ok).length, sig=tareas.find(t=>!t.ok);
+  const tab=S.lecTab[k]||'concepto';
+  d.open = S.lecAbierta[k]!==false;
+  const cuerpo={
+    concepto: Lc.concepto, ejemplo: Lc.ejemplo,
+    tarea: `<p>Completa estas tareas en este paso. Se marcan solas a medida que avanzas.</p><ul class="tareas">${tareas.map(t=>`<li class="${t.ok?'ok':''}"><span class="bx" aria-hidden="true">${t.ok?'✓':''}</span><span class="t">${esc(t.t)}<span class="sr">${t.ok?' (completada)':' (pendiente)'}</span></span></li>`).join('')}</ul>`,
+    evita: `<p>Estos son los errores más frecuentes en este paso:</p><ul class="evita">${Lc.evita.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`,
+    lectura: `<p>Para profundizar, revisa:</p><ul class="lectura">${Lc.lectura.map(r=>`<li>${esc(r.r)} — <em>${esc(r.s)}</em>. <a href="${r.u}" target="_blank" rel="noopener">Abrir lectura ↗</a></li>`).join('')}</ul>`
+  }[tab];
+  d.innerHTML = `<summary><span class="ico" aria-hidden="true">?</span><span class="tt"><small>Aprende antes de hacer</small><strong>${esc(Lc.titulo)}</strong></span><span class="prog">${hechas}/${tareas.length} tareas</span><span class="flecha" aria-hidden="true">▾</span></summary>
+    <div class="lec-tabs" role="tablist">${TABS.map(([v,t])=>`<button type="button" role="tab" data-lectab="${v}" aria-selected="${v===tab}">${t}</button>`).join('')}</div>
+    <div class="lec-body" role="tabpanel">${cuerpo}</div>
+    <div style="padding:0 22px 16px"><div class="guia"><span style="font-size:1.3rem" aria-hidden="true">👉</span><span>${sig?`<strong>Siguiente tarea:</strong> ${esc(sig.t)}`:'<strong>¡Completaste las tareas de este paso!</strong> Puedes avanzar al siguiente.'}</span></div></div>`;
+  d.querySelectorAll('[data-lectab]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); S.lecTab[k]=b.dataset.lectab; guardar(); renderLeccion(k); }));
+}
+function renderQuiz(k){
+  const c=$(`[data-quiz="${k}"]`); if(!c) return; const Lc=LEC[k];
+  c.innerHTML = `<span class="eti">Comprueba lo aprendido</span><h3>Preguntas de comprensión</h3><p style="color:var(--suave);font-size:.88rem">Cuenta tu primer intento. Si te equivocas, lee la explicación y vuelve a intentarlo.</p>`+
+    Lc.quiz.map((q,n)=>{ const st=S.quiz[q.id], r=st?st.r:null, resp=r!=null;
+      return `<fieldset class="pregunta"><legend class="q">${n+1}. ${esc(q.q)}</legend><div class="ops">${q.ops.map((o,i)=>`<button type="button" class="op ${resp&&i===q.ok?'bien':''} ${resp&&i===r&&r!==q.ok?'mal':''}" data-q="${q.id}" data-i="${i}" ${resp?'disabled':''}>${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join('')}</div>`+
+      (resp?`<div class="fb ${r===q.ok?'bien':'mal'}" role="status"><strong>${r===q.ok?'¡Correcto!':'No es correcto.'}</strong> ${esc(q.fb)} ${r!==q.ok?`<button type="button" class="btn sec peq" data-reintentar="${q.id}" style="margin-left:6px">Intentar de nuevo</button>`:''}</div>`:'')+`</fieldset>`; }).join('');
+}
+document.addEventListener('click', e=>{
+  const b=e.target.closest('.quiz .op'); if(b){ const id=b.dataset.q, i=+b.dataset.i, q=Object.values(LEC).flatMap(l=>l.quiz).find(x=>x.id===id);
+    const prev=S.quiz[id]; S.quiz[id]={r:i, primero: prev? prev.primero : i===q.ok}; guardar(); renderQuiz(S.vista); refrescarLeccion(); toast(i===q.ok?'¡Correcto!':'Revisa la explicación'); return; }
+  const rb=e.target.closest('[data-reintentar]'); if(rb){ S.quiz[rb.dataset.reintentar].r=null; guardar(); renderQuiz(S.vista); }
+});
+let _refT; function refrescarLeccion(){ clearTimeout(_refT); _refT=setTimeout(()=>{ if(LEC[S.vista]) renderLeccion(S.vista); }, 80); }
+['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(!e.target.closest('.leccion')) refrescarLeccion(); }));
+document.addEventListener('click', e=>{ if(!e.target.closest('.leccion')) refrescarLeccion(); });
+
+/* =========================================================
+   Vista: Certificado
+   ========================================================= */
+function requisitosCert(){
+  const sp=W().sup, f=W().funnel;
+  const r=[
+    {ok: supCompletos() && n0(sp.margen)>0, t:'Supuestos de clientes, unidades, precio y margen completos para los 5 años.', ir:'supuestos'},
+    {ok: Object.values(sp.fuentes).every(x=>(x||'').trim().length>0), t:'Los 4 supuestos tienen fuente o justificación.', ir:'supuestos'},
+    {ok: f.every(a=>ETAPAS.every(et=>a.estr[et.k].length||a.propia[et.k].trim())), t:'Embudo con al menos una estrategia de atracción, conversión y fidelización en cada año.', ir:'embudo'},
+    {ok: supCompletos() && embudo().every(e=>!e.deficit), t:'Sin déficit de visitantes en ningún año.', ir:'embudo'},
+    {ok: !!W().evento.resp && (W().evento.just||'').trim().length>=120, t:'Prueba de estrés respondida y justificada.', ir:'evento'},
+    {ok: (W().conclusion||'').trim().length>=300, t:'Conclusión de al menos 300 caracteres en el informe.', ir:'informe'}
+  ];
+  if(S.modo==='caso') r.push({ok: (()=>{ const q=puntajeQuiz(); return q.resp===q.total; })(), t:'Todas las preguntas de comprensión respondidas.', ir: Object.keys(LEC).find(k=>!quizCompleto(k))||'caso'});
+  return r;
+}
+function resultadoCert(){ const val=validacion(); const ok=val.filter(v=>v.nivel==='ok').length; const p=Math.round(ok/val.length*100); return {p, nivel: p>=85?'Logrado':(p>=60?'Aceptable':'En desarrollo')}; }
+function codigoCert(){ const st=S.student||{}; return 'KL-EMP-T2-'+(hash(`${st.nombre}|${st.apellido}|${st.registro}`)).toString(36).toUpperCase().padStart(7,'0'); }
+function datosCert(){
+  const caso = enModo('caso', ()=>({req:requisitosCert(), r:resultadoCert(), tot:proyeccion().reduce((a,p)=>a+p.I,0)}));
+  const prop = S.W.propia ? enModo('propia', ()=>({ok:requisitosCert().every(x=>x.ok), r:resultadoCert(), nombre:W().negocio.nombre, tot:proyeccion().reduce((a,p)=>a+p.I,0)})) : {ok:false};
+  return {caso, prop, listo: caso.req.every(x=>x.ok), q:puntajeQuiz()};
+}
+function renderCertificado(){
+  const D=datosCert();
+  $('#cert-requisitos').innerHTML = `<h3>Requisitos de la fase 1 (caso guiado)</h3><ul class="lista-checks req">${D.caso.req.map(r=>`<li><span class="ic ${r.ok?'ok':'bad'}" aria-label="${r.ok?'Cumplido':'Pendiente'}">${r.ok?'✓':'✕'}</span><span>${r.t} ${r.ok?'':`<button class="btn sec peq" data-cert-ir="${r.ir}">Completar</button>`}</span></li>`).join('')}</ul>`+
+    (D.listo?`<p class="nota teal" style="margin-bottom:0">¡Completaste la fase 1! Descarga tu certificado. ${D.prop.ok?'Tu fase 2 también está completa y aparece en el certificado.':'Si completas la fase 2 con tu oportunidad, el certificado lo mencionará.'}</p>`:`<p class="nota mag" style="margin-bottom:0">Completa los requisitos pendientes para habilitar el certificado.</p>`);
+  $('#cert-acciones').classList.toggle('oculto', !D.listo);
+  if(!D.listo){ $('#cert-wrap').innerHTML=''; return; }
+  if(!S.certFecha){ S.certFecha=new Date().toISOString(); guardar(); }
+  const st=S.student, fecha=new Date(S.certFecha).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  $('#cert-wrap').innerHTML = `<div class="cert" id="cert"><div class="franja"></div>
+    <div class="sup">Fundación Universitaria Konrad Lorenz · Emprendimiento</div>
+    <h2>Certificado de participación</h2>
+    <div class="otorga">Se certifica que</div>
+    <div><span class="nombre">${esc(st.nombre)} ${esc(st.apellido)}</span></div>
+    <p class="texto">participó y completó el <strong>Simulador de proyección de ingresos y embudo de ventas</strong> de la Temática 2, <em>Monetizar la oportunidad de negocio</em>, del programa Tecnología en desarrollo de software. Proyectó los ingresos 2027–2031 del caso Tostadero Altamira con supuestos verificables, diseñó un embudo de ventas rentable y respondió a una prueba de estrés${D.prop.ok?`; además, aplicó la metodología a su oportunidad <strong>«${esc(D.prop.nombre)}»</strong>`:''}.</p>
+    <div><span class="nivel">Nivel alcanzado: ${D.caso.r.nivel} · ${D.caso.r.p} % de verificaciones · Comprensión: ${D.q.ok}/${D.q.total}</span></div>
+    <div class="datos"><div><strong>${fecha}</strong>Fecha</div><div><strong>${codigoCert()}</strong>Código de verificación</div><div><strong>${D.prop.ok?'Fases 1 y 2':'Fase 1'}</strong>Temática 2 · Monetizar la oportunidad</div></div>
+  </div>`;
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-cert-ir]'); if(!b) return; if(S.modo!=='caso'){ S.modo='caso'; guardar(); } ir(b.dataset.certIr); });
+$('#btn-cert-pdf').addEventListener('click', ()=>{
+  const pg=document.createElement('style'); pg.textContent='@page{size:A4 landscape;margin:8mm}'; document.head.appendChild(pg);
+  document.body.classList.add('print-cert'); window.print();
+  setTimeout(()=>{ document.body.classList.remove('print-cert'); pg.remove(); }, 500);
+});
+$('#btn-cert-png').addEventListener('click', ()=>{
+  const D=datosCert(), st=S.student, Wd=2000, H=1414, c=document.createElement('canvas'); c.width=Wd; c.height=H; const x=c.getContext('2d');
+  const F='"Host Grotesk", "Segoe UI", Arial, sans-serif';
+  x.fillStyle='#fff'; x.fillRect(0,0,Wd,H);
+  ['#ED1164','#CFD801','#1A9E8F','#541B6B'].forEach((col,i)=>{ x.fillStyle=col; x.fillRect(0,i*H/4,36,H/4); });
+  x.strokeStyle='#541B6B'; x.lineWidth=4; x.strokeRect(70,40,Wd-110,H-80);
+  x.textAlign='center'; const cx=Wd/2+18;
+  x.fillStyle='#C40D52'; x.font=`700 30px ${F}`; x.fillText('FUNDACIÓN UNIVERSITARIA KONRAD LORENZ · EMPRENDIMIENTO', cx, 190);
+  x.fillStyle='#2D0A44'; x.font=`800 84px ${F}`; x.fillText('Certificado de participación', cx, 305);
+  x.fillStyle='#5E5468'; x.font=`400 34px ${F}`; x.fillText('Se certifica que', cx, 390);
+  x.fillStyle='#541B6B'; x.font=`800 92px ${F}`; const nom=`${st.nombre} ${st.apellido}`; x.fillText(nom, cx, 505);
+  const nw=Math.min(x.measureText(nom).width+80, Wd-300); x.fillStyle='#CFD801'; x.fillRect(cx-nw/2, 530, nw, 8);
+  x.fillStyle='#2D0A44'; x.font=`400 33px ${F}`;
+  const txt='participó y completó el Simulador de proyección de ingresos y embudo de ventas de la Temática 2, Monetizar la oportunidad de negocio, del programa Tecnología en desarrollo de software. Proyectó los ingresos 2027–2031 del caso Tostadero Altamira con supuestos verificables, diseñó un embudo de ventas rentable y respondió a una prueba de estrés'+(D.prop.ok?`; además, aplicó la metodología a su oportunidad «${D.prop.nombre}».`:'.');
+  let linea='', y=615; txt.split(' ').forEach(w=>{ const t=linea?linea+' '+w:w; if(x.measureText(t).width>Wd-480){ x.fillText(linea,cx,y); y+=50; linea=w; } else linea=t; }); x.fillText(linea,cx,y);
+  const niv=`Nivel alcanzado: ${D.caso.r.nivel} · ${D.caso.r.p} % de verificaciones · Comprensión: ${D.q.ok}/${D.q.total}`; x.font=`800 32px ${F}`; const lw=x.measureText(niv).width+70;
+  x.fillStyle='#CFD801'; x.beginPath(); x.roundRect(cx-lw/2, y+45, lw, 64, 32); x.fill(); x.fillStyle='#2D0A44'; x.fillText(niv, cx, y+88);
+  const fecha=new Date(S.certFecha).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  [[fecha,'Fecha'],[codigoCert(),'Código de verificación'],[D.prop.ok?'Fases 1 y 2':'Fase 1','Temática 2 · Monetizar la oportunidad']].forEach((d,i)=>{ const dx=cx+(i-1)*520; x.fillStyle='#F3ECF7'; x.fillRect(dx-200,H-250,400,4); x.fillStyle='#2D0A44'; x.font=`800 34px ${F}`; x.fillText(d[0],dx,H-195); x.fillStyle='#5E5468'; x.font=`400 26px ${F}`; x.fillText(d[1],dx,H-155); });
+  c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`certificado_${(st.apellido||'').replace(/\s+/g,'_')}.png`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); });
+});
+
+/* =========================================================
+   Registro e inicio
+   ========================================================= */
+function iniciarApp(){
+  const st=S.student; prepararDatos(hash(normal(st.nombre+' '+st.apellido)));
+  if(!S.W.caso) S.W.caso=WS_INICIAL('caso'); if(!S.W.propia) S.W.propia=WS_INICIAL('propia');
+  ['track','quiz','lecTab','lecAbierta'].forEach(k=>{ if(!S[k]) S[k]={}; });
+  if(S.modo==='propia' && !fase2Abierta()) S.modo='caso';
+  guardar();
+  $('#pantalla-inicio').classList.add('oculto'); $('#app').classList.remove('oculto');
+  $('#u-nombre').textContent=`${st.nombre} ${st.apellido}`;
+  $('#u-iniciales').textContent=(st.nombre[0]+(st.apellido[0]||'')).toUpperCase();
+  ir(S.vista||'caso');
+}
+$('#form-registro').addEventListener('submit', e=>{
+  e.preventDefault(); const n=$('#reg-nombre').value.trim(), a=$('#reg-apellido').value.trim();
+  if(!n||!a){ $('#reg-error').classList.remove('oculto'); (n?$('#reg-apellido'):$('#reg-nombre')).focus(); return; }
+  if(!S.student || normal(S.student.nombre+S.student.apellido)!==normal(n+a)) S=ESTADO_INICIAL();
+  S.student={nombre:n, apellido:a, registro:S.student?.registro||new Date().toISOString()}; guardar(); iniciarApp();
+});
+$('#btn-salir').addEventListener('click', ()=>{
+  if(!confirm('Volverás a la pantalla de registro. Tu avance queda guardado en este navegador; si ingresa otro estudiante, se empieza de cero. ¿Continuar?')) return;
+  $('#app').classList.add('oculto'); $('#pantalla-inicio').classList.remove('oculto');
+  $('#reg-nombre').value=S.student?.nombre||''; $('#reg-apellido').value=S.student?.apellido||'';
+});
+
+montarLecciones();
+if(S.student && S.student.nombre){ iniciarApp(); }
+else { $('#reg-nombre').focus(); }
+})();
+
+</script>
+</body>
+</html>
